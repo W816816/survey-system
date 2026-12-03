@@ -1,0 +1,123 @@
+/* 全局基础样式 */
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Arial, sans-serif;
+  font-size: 14px;
+  color: #303133;
+  background-color: #f5f7fa;
+}
+
+/* 布局容器：撑满整个视口 */
+.home-container {
+  height: 100vh;
+}
+
+/* 顶部栏 */
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  padding: 0 24px;
+  color: #fff;
+  background: linear-gradient(90deg, #2b4a72 0%, #35597f 100%);
+}
+
+.home-logo {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.home-header .el-dropdown-link {
+  display: flex;
+  align-items: center;
+  color: #fff;
+  cursor: pointer;
+  outline: none;
+}
+
+.home-header .el-dropdown-link:hover {
+  color: #c6e2ff;
+}
+
+/* 主体区域 */
+.home-body {
+  overflow: hidden;
+}
+
+/* 侧边栏 */
+.home-aside {
+  display: flex;
+  flex-direction: column;
+  background-color: #fff;
+  border-right: 1px solid #e4e7ed;
+  transition: width 0.25s ease;
+  overflow: hidden;
+}
+
+.expfold {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid #f0f2f5;
+}
+
+.expfold-icon {
+  font-size: 18px;
+  color: #606266;
+  cursor: pointer;
+}
+
+.expfold-icon:hover {
+  color: #409eff;
+}
+
+.home-menu {
+  flex: 1;
+  border-right: none;
+}
+
+/* 右侧内容区 */
+.home-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.home-main {
+  flex: 1;
+  padding: 16px;
+  background-color: #f5f7fa;
+  overflow: auto;
+}
+
+.home-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  font-size: 13px;
+  color: #909399;
+  background-color: #fff;
+  border-top: 1px solid #e4e7ed;
+}
+
+/* 页面卡片 */
+.page-card {
+  border-radius: 8px;
+}
