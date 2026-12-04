@@ -37,3 +37,18 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# ---- 后端 / 方案 §2.2 ----
+# Maven 构建产物
+target/
+
+# 前端构建产物写入后端 static，不入库（每台机器 build 一次），仅保留 .gitkeep
+src/main/resources/static/*
+!src/main/resources/static/.gitkeep
+
+# 需求包解压目录（含明文数据库口令，绝不入库）
+.req/
+
+# 本地配置：数据库口令只从环境变量 MYSQL_ROOT_PASSWORD 注入
+.env
+application-local.yml

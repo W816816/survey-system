@@ -1,0 +1,26 @@
+/* 全局基础样式（在线问卷平台）
+   原「网上衣橱」演示页样式已按方案 §2.5 删除，组件样式一律写在各自 SFC 的 scoped style 中。 */
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Arial, sans-serif;
+  font-size: 14px;
+  color: #303133;
+  background-color: #f5f7fa;
+}
+
+/* 页面卡片：列表/表单页共用 */
+.page-card {
+  border-radius: 8px;
+}
