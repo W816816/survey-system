@@ -1,0 +1,25 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 30m
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: survey-system
+  datasource:
+    # 需求包实机库：Docker 容器 mysql-survey，宿主端口 3307（方案 §1.6、§7）
+    url: jdbc:mysql://127.0.0.1:3307/survey_system?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo
+    username: root
+    # 口令见需求包 文档/README.md 第三节，只从环境变量注入，不写进仓库（方案 §2.4、§8）
+    password: ${MYSQL_ROOT_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  mvc:
+    throw-exception-if-no-handler-found: false
+
+logging:
+  level:
+    com.survey: INFO
