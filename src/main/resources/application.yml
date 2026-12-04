@@ -12,7 +12,13 @@ spring:
     name: survey-system
   datasource:
     # 需求包实机库：Docker 容器 mysql-survey，宿主端口 3307（方案 §1.6、§7）
-    url: jdbc:mysql://127.0.0.1:3307/survey_system?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo
+    # 时区定案（评审项 Z1）：全系统按 Asia/Shanghai 存取 DATETIME。
+    #   容器 MySQL 实为 system_time_zone=UTC，原写法 serverTimezone=Asia/Tokyo 与库内数据基准不符；
+    #   演示数据 answer_sheet.submit_time 是手写的北京墙钟时间，故统一到东八区（理由见 README「时区口径」）。
+    #   connectionTimeZone 自驱动 8.0.23 起取代已废弃的 serverTimezone；
+    #   forceConnectionTimeZoneToSession=true 让会话 time_zone 同步为该值，
+    #   于是 DEFAULT CURRENT_TIMESTAMP 写入的 create_time 也是北京墙钟，与演示数据一致。
+    url: jdbc:mysql://127.0.0.1:3307/survey_system?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=Asia/Shanghai&forceConnectionTimeZoneToSession=true
     username: root
     # 口令见需求包 文档/README.md 第三节，只从环境变量注入，不写进仓库（方案 §2.4、§8）
     password: ${MYSQL_ROOT_PASSWORD}
