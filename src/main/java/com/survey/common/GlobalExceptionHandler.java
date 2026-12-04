@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -38,6 +39,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResult<Void>> handleUnreadable(HttpMessageNotReadableException ex) {
         return ResponseEntity.status(ErrorCode.BAD_REQUEST.httpStatus())
                 .body(ApiResult.fail(ErrorCode.BAD_REQUEST, "请求体格式错误"));
+    }
+
+    /** 查询参数类型不匹配（如 ?page=abc）：按参数校验失败处理，不落到 500。 */
+    @ExceptionHandler(TypeMismatchException.class)
+    public ResponseEntity<ApiResult<Void>> handleTypeMismatch(TypeMismatchException ex) {
+        return ResponseEntity.status(ErrorCode.BAD_REQUEST.httpStatus())
+                .body(ApiResult.fail(ErrorCode.BAD_REQUEST, "查询参数格式错误"));
     }
 
     /** 会话失效等容器层异常，按未登录处理。 */
