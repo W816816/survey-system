@@ -167,7 +167,42 @@ curl.exe -s "http://127.0.0.1:8080/api/surveys?page=abc"
 登录用户对已提交过的问卷会拿到 `submitted=true` + `sheetId`，前端据此显示「已完成」并跳 `/result/:sheetId`。
 **本步不含提交作答**（第 4 步），`Answer.vue` 的提交按钮只做前端预校验并提示「提交接口在第 4 步交付」。
 
-## 八、目录
+## 八、第 3 步接口自测（问卷管理与题目编辑，DM-08~DM-12 + DM-17）
+
+管理端接口分两组同构前缀（方案 §4.1）：`/api/admin/**` 仅 ADMIN（全量问卷），
+`/api/my-admin/**` 给 `can_publish=1` 的用户，且服务端强制 `creator_id = 当前用户`
+——访问别人的问卷一律 **404 / code 40401**，不用 403（避免泄露「该问卷存在」，与第 2 步草稿口径一致）。
+
+```powershell
+# 先登录拿 Cookie：curl.exe -s -c ck.txt -X POST http://127.0.0.1:8080/api/auth/login ...
+
+# 1) 新建草稿（DM-08：标题 trim 后必填且 ≤100，超长 → 400 / code 40001；status 恒为 0）
+curl.exe -s -b ck.txt -X POST "http://127.0.0.1:8080/api/admin/surveys" \
+  -H "Content-Type: application/json" -d '{"title":"接口自测问卷","description":"demo"}'
+
+# 2) 批量加题（DM-11：单事务，sort_order 由服务端分配为 1..N；options 是字符串数组，不是对象）
+curl.exe -s -b ck.txt -X POST "http://127.0.0.1:8080/api/admin/surveys/7/questions/batch" \
+  -H "Content-Type: application/json" \
+  -d '[{"type":1,"title":"单选题","required":true,"options":["A","B"]},{"type":3,"title":"开放题","required":false}]'
+
+# 3) 发布校验（DM-09：0 题 / 选择题 <2 选项 / 题干空 → 409 / code 40902，状态保持草稿不动）
+curl.exe -s -b ck.txt -X POST "http://127.0.0.1:8080/api/admin/surveys/7/publish"
+
+# 4) 状态机（DM-10：只允许 0→1、1→2、2→1；非法转移 → 409 / code 40903）
+curl.exe -s -b ck.txt -X POST "http://127.0.0.1:8080/api/admin/surveys/7/close"
+curl.exe -s -b ck.txt -X POST "http://127.0.0.1:8080/api/admin/surveys/7/reopen"
+
+# 5) 权限三层（DM-17）：未登录 401/40101；已登录 USER 访 /api/admin 403/40301；无 can_publish 访 /api/my-admin 403
+curl.exe -s -i "http://127.0.0.1:8080/api/admin/surveys?page=1"
+
+# 6) 删除（FR-09 / §4.3）：问卷恒为逻辑删除；题目/选项已有答卷时逻辑删除、无答卷时物理删除
+curl.exe -s -b ck.txt -X DELETE "http://127.0.0.1:8080/api/admin/surveys/7"
+```
+
+删除题目返回 `{softDeleted: true|false}`，前端据此提示「已下架（历史答卷仍保留）」或「已删除」。
+题目上下移动用 `POST /api/admin/questions/{id}/move?dir=up|down`，整批重排后 `sort_order` 仍是 1..N 无空号（DM-11）。
+
+## 九、目录
 
 ```
 pom.xml                     后端构建（Spring Boot 2.7.18 + JdbcTemplate，无 ORM/Lombok/Swagger）
@@ -178,10 +213,18 @@ scripts/                    演示账号等数据脚本
 docs/技术方案.md             选型、9 条矛盾口径、DM-01~20 对应、分期计划
 ```
 
-## 九、已知限制（第 1~2 步）
+## 十、已知限制（第 1~3 步）
 
 - 登录失败锁定是**进程内计数**（5 次/账号 → 锁 10 分钟），重启清零，单实例课程作业可接受（§8.7）。
-- 前台列表/详情/答题页渲染已可用（第 2 步）；`/my`（我的答卷）、`/result`、管理端各页仍是占位组件，
-  分别在第 4~7 步交付。`MySheets.vue` 本步按 §9 只做外壳，`GET /api/answers/mine` 在第 4 步落地。
+- 前台列表/详情/答题页渲染已可用（第 2 步），管理端问卷与题目编辑已可用（第 3 步：
+  `Dashboard`/`SurveyList`/`SurveyEdit`/`QuestionEdit` + 菜单按角色过滤）；`/my`（我的答卷）、
+  `/result`、`/admin/answers`、`/admin/stats`、`/admin/users` 仍是占位组件，分别在第 4~7 步交付。
+  `MySheets.vue` 本步按 §9 只做外壳，`GET /api/answers/mine` 在第 4 步落地。
+- 管理端本步**只做问卷与题目**（第 3 步范围）：用户管理（授予/收回 `can_publish`）在第 7 步，
+  答卷查看/导出/统计在第 5、6 步。方案 §6.2 未列「新增选项」接口，而 FR-08 要求发布前选择题 ≥2 选项、
+  §4.3 又禁止对有答卷的选项删除重建，故本步补了 `POST /api/admin/questions/{id}/options`
+  与配套的 `GET /api/admin/surveys/{id}/questions`——属接口补全，未改任何矛盾口径，已在 PR 说明中标注。
+- 问卷本身的删除**只有逻辑删除**（FR-09 原文），未实现 §4.3 允许的「无答卷时可物理删除」档位：
+  逻辑删除 + `is_deleted` 过滤已满足列表/详情不可见，不影响任何 DM 验收，物理清理留给数据维护。
 - 答题页的**提交**没有后端接口（第 4 步），点提交只会看到提示，不会落库——这是 §9 分期的刻意切分。
 - 刷新一个既不在转发白名单、也不匹配后端路由的任意路径（如 `/xyz`）会看到 Spring 默认 404 而非 SPA 404 页；`/404` 与 `/:pathMatch(.*)*` 已覆盖站内导航，观感问题，实现期可加兜底转发（质检官 nit 1）。
