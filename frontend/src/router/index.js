@@ -9,8 +9,8 @@ const routes = [
   { path: '/login', name: 'Login', component: () => import('@/views/Login.vue'), meta: { title: '登录 / 注册' } },
   { path: '/', name: 'SurveyList', component: () => import('@/views/SurveyList.vue'), meta: { title: '问卷列表' } },
   { path: '/answer/:id', name: 'Answer', component: () => import('@/views/Answer.vue'), meta: { title: '填写问卷' } },
-  { path: '/result/:sheetId', name: 'Result', component: () => import('@/views/Result.vue'), meta: { title: '提交结果' } },
-  { path: '/my', name: 'MySheets', component: () => import('@/views/MySheets.vue'), meta: { title: '我的答卷' } },
+  { path: '/result/:sheetId', name: 'Result', component: () => import('@/views/Result.vue'), meta: { title: '提交结果', auth: true } },
+  { path: '/my', name: 'MySheets', component: () => import('@/views/MySheets.vue'), meta: { title: '我的答卷', auth: true } },
   {
     path: '/admin',
     component: AdminLayout,
@@ -32,6 +32,7 @@ const routes = [
     component: AdminLayout,
     meta: { publisher: true },
     children: [
+      { path: '', redirect: '/my-admin/surveys' },
       { path: 'surveys', name: 'MyAdminSurveys', component: () => import('@/views/admin/SurveyList.vue'), meta: { title: '我的问卷', publisher: true } },
       { path: 'surveys/:id', name: 'MyAdminSurveyEdit', component: () => import('@/views/admin/SurveyEdit.vue'), meta: { title: '编辑问卷', publisher: true } },
       { path: 'surveys/:id/questions', name: 'MyAdminQuestionEdit', component: () => import('@/views/admin/QuestionEdit.vue'), meta: { title: '题目编辑', publisher: true } },
@@ -51,7 +52,7 @@ const router = createRouter({
 // /answer/:id 不在守卫里拦：游客可浏览已发布问卷（需求书 §2.1），作答接口由后端 401 兜住。
 router.beforeEach(async (to) => {
   document.title = to.meta.title ? `${to.meta.title} · 在线问卷平台` : '在线问卷平台'
-  const needsSession = Boolean(to.meta.admin || to.meta.publisher) || to.path === '/my'
+  const needsSession = Boolean(to.meta.auth || to.meta.admin || to.meta.publisher)
   if (needsSession && !isLogged()) {
     try {
       await loadMe()

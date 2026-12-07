@@ -92,3 +92,31 @@ export function updateOption(scope, optionId, content) {
 export function deleteOption(scope, optionId) {
   return http.del(`${base(scope)}/options/${q(optionId)}`)
 }
+
+/* ---------------- 用户管理（FR-17、DM-16；仅 ADMIN 可调用） ---------------- */
+
+export function listUsers({ keyword, role, status, page = 1, size = 10 } = {}) {
+  const params = new URLSearchParams()
+  if (keyword) params.set('keyword', keyword)
+  if (role) params.set('role', role)
+  if (status !== undefined && status !== null && status !== '') params.set('status', status)
+  params.set('page', page)
+  params.set('size', size)
+  return http.get(`/api/admin/users?${params.toString()}`)
+}
+
+export function createUser(form) {
+  return http.post('/api/admin/users', form)
+}
+
+export function updateUserStatus(id, status) {
+  return http.put(`/api/admin/users/${q(id)}/status`, { status })
+}
+
+export function resetUserPassword(id, password) {
+  return http.put(`/api/admin/users/${q(id)}/reset-password`, { password })
+}
+
+export function updateUserCanPublish(id, canPublish) {
+  return http.put(`/api/admin/users/${q(id)}/can-publish`, { canPublish })
+}

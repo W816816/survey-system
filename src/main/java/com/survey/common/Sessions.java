@@ -8,6 +8,9 @@ import javax.servlet.http.HttpSession;
  */
 public final class Sessions {
 
+    /** 请求级标记：本次请求原本携带会话，但因账号已禁用/不存在而被实时吊销。 */
+    public static final String ATTR_ACCOUNT_DISABLED = Sessions.class.getName() + ".ACCOUNT_DISABLED";
+
     private Sessions() {
     }
 
@@ -51,5 +54,13 @@ public final class Sessions {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
         return uid;
+    }
+
+    public static boolean isAccountDisabled(HttpServletRequest request) {
+        return Boolean.TRUE.equals(request.getAttribute(ATTR_ACCOUNT_DISABLED));
+    }
+
+    public static String unauthorizedMessage(HttpServletRequest request) {
+        return isAccountDisabled(request) ? "账号已被禁用，请重新登录" : ErrorCode.UNAUTHORIZED.msg();
     }
 }

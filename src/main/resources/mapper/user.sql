@@ -32,3 +32,20 @@ UPDATE sys_user SET status = :status WHERE id = :id
 -- @updateCanPublish
 -- 授予/收回发布权（FR-17、§4.2，第 7 步）
 UPDATE sys_user SET can_publish = :canPublish WHERE id = :id
+
+-- @listUsersWhere
+-- FR-17/DM-16：管理员用户列表（绝不查 password 列，BR-02）；/*filters*/ 仅由白名单列名 + 命名参数拼接
+SELECT id, username, role, can_publish, status, create_time
+FROM sys_user
+WHERE 1 = 1 /*filters*/
+
+-- @listUsersOrder
+-- 用户列表排序与分页（按 id 倒序，新增用户排前且顺序稳定；LIMIT/OFFSET 全参数化）
+ORDER BY id DESC
+LIMIT :limit OFFSET :offset
+
+-- @countUsersWhere
+-- 用户列表总数（与 @listUsersWhere 同套白名单过滤条件）
+SELECT COUNT(1)
+FROM sys_user
+WHERE 1 = 1 /*filters*/

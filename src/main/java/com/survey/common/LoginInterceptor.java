@@ -28,7 +28,7 @@ public class LoginInterceptor implements HandlerInterceptor {
         if (Sessions.isLoggedIn(request)) {
             return true;
         }
-        writer.write(response, ErrorCode.UNAUTHORIZED, ErrorCode.UNAUTHORIZED.msg());
+        writer.write(response, ErrorCode.UNAUTHORIZED, Sessions.unauthorizedMessage(request));
         return false;
     }
 }
