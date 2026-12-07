@@ -87,7 +87,7 @@ onMounted(load)
     <el-alert v-if="detail && detail.status === 0 && !detail.publishable" type="warning" :closable="false"
       class="notice" title="当前不满足发布条件：至少 1 道题，且每个选择题 ≥2 个选项（BR-04、DM-09）" />
     <el-alert v-if="detail && detail.typeLocked" type="info" :closable="false" class="notice"
-      title="该问卷已有答卷，题型已锁定，题目与选项只能改文案或删除走逻辑删除（DM-12、§4.3）" />
+      title="题目已锁定（已发布/已关闭或有答卷）：不能加题、调顺序、改题型，只能改文案或删除走逻辑删除（DM-12、§4.3）" />
 
     <el-descriptions v-if="detail" class="meta" :column="2" border size="small">
       <el-descriptions-item label="问卷 ID">{{ detail.id }}</el-descriptions-item>

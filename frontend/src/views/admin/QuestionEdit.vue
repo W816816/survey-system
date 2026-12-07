@@ -1,10 +1,12 @@
 <script setup>
 // 题目编辑（FR-10~FR-12、DM-11/DM-12）：批量新增、上下移、改题干与选项、删除。
 //
-// §4.3 的三条规则在这里体现为界面约束：
-//   1) 已有答卷 → 题型锁定（typeLocked），只能改题干/选项文案，删除走逻辑删除；
-//   2) 无答卷 → 可物理删除，剩余题目序号由服务端整批重排为 1..N（DM-11）；
-//   3) 选项增删改后统一用接口返回的题目列表刷新，避免本地序号与库里 sort_order 漂移。
+// §4.3 的规则在这里体现为界面约束（H1 修订）：
+//   1) typeLocked 由服务端算好 = 已离开草稿（需求书 §4.3「已发布：题目锁定」）或有答卷（FR-12/BR-10）。
+//      锁定后加题 / 加选项 / 移序 / 改题型全部置灰，只能改题干与选项文案，删除走逻辑删除；
+//   2) 仍是草稿且无答卷 → 结构可自由改、可物理删除，剩余题号由服务端整批重排为 1..N（DM-11）；
+//   3) 置灰只是体验，服务端每个写接口都会重跑同一判定（直接调接口一样被拒）；
+//   4) 选项增删改后统一用接口返回的题目列表刷新，避免本地序号与库里 sort_order 漂移。
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -63,6 +65,10 @@ const typeOptions = [
 const statusTag = computed(() => SURVEY_STATUS_TAG[survey.value?.status] || 'info')
 const statusText = computed(() => SURVEY_STATUS_LABEL[survey.value?.status] || '未知')
 const typeLocked = computed(() => Boolean(survey.value?.typeLocked))
+// 锁定原因不同，提示文案不同：已发布/已关闭是状态锁，草稿但有答卷是 BR-10 的引用保护
+const lockReason = computed(() => (Number(survey.value?.status) !== 0
+  ? `问卷${statusText.value}，题目已锁定（需求书 §4.3）`
+  : `该问卷已有 ${survey.value?.sheetCount ?? 0} 份答卷，题型已锁定（BR-10）`))
 
 const newQuestion = () => ({ type: Q_TYPE_SINGLE, title: '', required: true, maxChoice: null, options: ['', ''] })
 
@@ -216,8 +222,8 @@ async function onDeleteQuestion(question) {
   try {
     await ElMessageBox.confirm(
       `删除第 ${question.sortOrder} 题「${question.title}」？${typeLocked.value
-        ? '该问卷已有答卷，将做逻辑删除，历史答卷仍可还原（§4.3）。'
-        : '该问卷暂无答卷，将直接删除。'}`,
+        ? `${lockReason.value}，将做逻辑删除，历史答卷仍可还原（§4.3）。`
+        : '该问卷是草稿且无答卷，将直接物理删除。'}`,
       '删除题目',
       { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
     )
@@ -239,6 +245,10 @@ async function onDeleteQuestion(question) {
 async function onAddOption(question) {
   if (question.options.length >= MAX_OPTIONS_PER_QUESTION) {
     ElMessage.warning(`单题最多 ${MAX_OPTIONS_PER_QUESTION} 个选项`)
+    return
+  }
+  if (typeLocked.value) {
+    ElMessage.warning(`${lockReason.value}，不能新增选项`)
     return
   }
   try {
@@ -277,7 +287,7 @@ async function onRenameOption(question, option) {
 async function onDeleteOption(question, option) {
   try {
     await ElMessageBox.confirm(
-      `删除选项「${option.content}」？${typeLocked.value ? '该问卷已有答卷，选项做逻辑删除。' : ''}`,
+      `删除选项「${option.content}」？${typeLocked.value ? `${lockReason.value}，选项做逻辑删除。` : ''}`,
       '删除选项',
       { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
     )
@@ -308,12 +318,12 @@ onMounted(load)
     </p>
 
     <el-alert v-if="typeLocked" type="warning" :closable="false" class="notice"
-      title="已有答卷：题型已锁定，只能改题干与选项文案；删除题目/选项走逻辑删除，历史答卷不受影响（DM-12、§4.3）" />
+      :title="`${lockReason}：不能加题 / 加选项 / 调顺序 / 改题型，只能改题干与选项文案；删除走逻辑删除（DM-12、§4.3）`" />
     <el-alert v-else-if="survey && survey.status === 0" type="info" :closable="false" class="notice"
       title="草稿：题目可自由增删改。发布前需至少 1 题、每个选择题 ≥2 个选项（BR-04、DM-09）" />
 
     <div class="toolbar">
-      <el-button type="primary" @click="openBatch">批量添加题目</el-button>
+      <el-button type="primary" :disabled="typeLocked" @click="openBatch">批量添加题目</el-button>
       <span class="tip">排序由服务端整批重排为 1..N，无空号（DM-11）</span>
     </div>
 
@@ -331,8 +341,8 @@ onMounted(load)
             </el-tag>
           </span>
           <span class="qops">
-            <el-button link :disabled="index === 0" @click="onMove(question, 'up')">上移</el-button>
-            <el-button link :disabled="index === questions.length - 1" @click="onMove(question, 'down')">下移</el-button>
+            <el-button link :disabled="typeLocked || index === 0" @click="onMove(question, 'up')">上移</el-button>
+            <el-button link :disabled="typeLocked || index === questions.length - 1" @click="onMove(question, 'down')">下移</el-button>
             <el-button link type="primary" @click="openEdit(question)">编辑</el-button>
             <el-button link type="danger" @click="onDeleteQuestion(question)">删除</el-button>
           </span>
@@ -346,7 +356,9 @@ onMounted(load)
           <el-button link type="primary" size="small" @click="onRenameOption(question, option)">改文案</el-button>
           <el-button link type="danger" size="small" @click="onDeleteOption(question, option)">删</el-button>
         </div>
-        <el-button link type="primary" size="small" @click="onAddOption(question)">+ 新增选项</el-button>
+        <el-button link type="primary" size="small" :disabled="typeLocked" @click="onAddOption(question)">
+          + 新增选项
+        </el-button>
         <p v-if="question.options.length < MIN_OPTIONS_FOR_PUBLISH" class="warn">
           选择题至少 {{ MIN_OPTIONS_FOR_PUBLISH }} 个选项才能发布（BR-04）
         </p>
@@ -398,7 +410,7 @@ onMounted(load)
           <el-select v-model="editForm.type" :disabled="typeLocked" style="width: 100%">
             <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-          <p v-if="typeLocked" class="hint">已有答卷，题型锁定（DM-12）</p>
+          <p v-if="typeLocked" class="hint">{{ lockReason }}，题型锁定（DM-12、§4.3）</p>
         </el-form-item>
         <el-form-item label="题干" required>
           <el-input v-model="editForm.title" type="textarea" :rows="3" :maxlength="QUESTION_TITLE_MAX" show-word-limit />

@@ -9,7 +9,9 @@ import java.time.LocalDateTime;
  *
  * <p>比前台 {@link SurveyVO} 多带状态、创建人与两个计数，并在服务端把 §4.3 的判定结果算好透出：
  * <ul>
- *   <li>{@code typeLocked}：该卷是否已有答卷 → 有则题型锁定、题目/选项只能逻辑删除（DM-12）；</li>
+ *   <li>{@code typeLocked}：该卷题目是否已锁定 —— <b>已离开草稿</b>（需求书 §4.3「已发布：题目锁定」）
+ *       <b>或</b>已有答卷（FR-12/BR-10）即为 true；true 时不能加题/加选项/移序/改题型，删除只能逻辑删除，
+ *       题干与选项文案照常可改（DM-12）。前端据此置灰按钮；</li>
  *   <li>{@code publishable}：当前是否满足发布条件（DM-09），前端据此把「发布」按钮置灰，
  *       但服务端 publish 仍会重跑 {@code checkPublishable}，前端置灰只是体验。</li>
  * </ul>

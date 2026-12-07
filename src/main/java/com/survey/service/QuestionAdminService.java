@@ -22,13 +22,18 @@ import java.util.List;
 /**
  * 管理端题目 / 选项读写（方案 §6.2、§9 第 3 步；验收 DM-11 / DM-12，口径 §4.3）。
  *
- * <p>§4.3 三档删除规则在本类的唯一体现是 {@code locked} 标志：
- * <b>问卷是否已有答卷</b>（{@code answer_sheet} 行数），而不是问卷处于什么状态——
- * 草稿被并发提交过答卷的极端情况下也按「有答卷」处理，判定与数据同源，不靠状态推断。
+ * <p>H1 修订：「题目能不能改」由两个<b>各自独立</b>的条件决定，此前只看答卷数（已发布但还没人答卷的卷
+ * 能被改成 1 个选项的选择题、甚至删到 0 题，绕过 DM-09 的发布校验）：
  * <ul>
- *   <li>有答卷（locked）：题型锁定（改 type → 40001）；题目/选项只能<b>逻辑删除</b>；题干与选项文案照常可改。</li>
- *   <li>无答卷：允许改题型，删除走<b>物理删除</b>（先选项后题目，FK 顺序）。</li>
+ *   <li><b>状态锁</b> {@code statusLocked}（问卷已离开草稿）：需求书 §4.3 状态机写明「已发布：题目锁定」。
+ *       锁定即题目集合不可变——加题 / 加选项 / 移序 / 改题型一律拒绝，删除只能逻辑删除；
+ *       题干与选项文案照常可改（DM-12）。</li>
+ *   <li><b>删除方式</b> {@code locked} = 状态锁 ∪ 已有答卷：FR-12/BR-10 禁止物理删除被答卷引用的行，
+ *       所以有答卷时（哪怕是并发提交过的草稿）也只能逻辑删除；<b>仍是草稿且无答卷</b>才允许物理删除。</li>
  * </ul>
+ *
+ * <p>方案 §4.3 表里「任何状态 | 无答卷 | 可物理删除」一档与需求书状态机冲突，本实现按需求书收紧
+ * （已发布/已关闭即使无答卷也不物理删）。文档对齐另走修订线，本类不动 docs/技术方案.md。
  *
  * <p>任何题目/选项操作都要先经问卷取到归属（DM-17 的 /my-admin 部分）：can_publish 用户碰别人的题 → 40401。
  */
@@ -82,7 +87,8 @@ public class QuestionAdminService {
      */
     @Transactional
     public List<Long> batchAdd(AdminScope scope, long uid, long surveyId, List<QuestionFormDTO> forms) {
-        surveyService.require(scope, uid, surveyId);
+        AdminSurveyRow survey = surveyService.require(scope, uid, surveyId);
+        requireStructureEditable(survey);
         if (forms == null || forms.isEmpty()) {
             throw new BizException(ErrorCode.BAD_REQUEST, "至少提交 1 道题目");
         }
@@ -126,6 +132,7 @@ public class QuestionAdminService {
     @Transactional
     public List<QuestionVO> move(AdminScope scope, long uid, long questionId, String dir) {
         Target target = requireQuestion(scope, uid, questionId);
+        requireStructureEditable(target.survey);
         if (!Constants.MOVE_UP.equals(dir) && !Constants.MOVE_DOWN.equals(dir)) {
             throw new BizException(ErrorCode.BAD_REQUEST, "dir 只能是 up 或 down");
         }
@@ -177,15 +184,18 @@ public class QuestionAdminService {
                 throw new BizException(ErrorCode.BAD_REQUEST, "题型只能是 1 单选 / 2 多选 / 3 填空");
             }
             if (target.locked) {
-                // §4.3 第二档 / BR-10：已有答卷 → 题型锁定，历史答案的选项引用不能破
+                // H1：状态锁（已发布/已关闭）或答卷锁（BR-10 历史答案的选项引用不能破）都会拦住改题型
                 throw new BizException(ErrorCode.BAD_REQUEST,
-                        "该问卷已有 " + target.survey.getSheetCount() + " 份答卷，题型已锁定，不能改为" + typeName(newType));
+                        (target.statusLocked
+                                ? "问卷已" + statusName(target.survey.getStatus()) + "，题目已锁定（需求书 §4.3）"
+                                : "该问卷已有 " + target.survey.getSheetCount() + " 份答卷，题型已锁定")
+                                + "，不能改为" + typeName(newType));
             }
             if (surveys.changeQuestionType(questionId, target.question.getType(), newType, title, isRequired,
                     normalizeMaxChoice(newType, form.getMaxChoice(), currentOptionCount)) == 0) {
                 throw new BizException(ErrorCode.ILLEGAL_STATE_TRANSITION, "题目已被修改，请刷新后重试");
             }
-            // 题型从选择题改成填空：残留选项按 §4.3 处理（有答卷已在上面拦住，此处必为无答卷 → 物理删除）
+            // 题型从选择题改成填空：残留选项按 §4.3 物理删除（能走到这里必然是草稿且无答卷，否则上面已拦）
             if (!Constants.isChoice(newType) && Constants.isChoice(target.question.getType())) {
                 surveys.hardDeleteQuestionOptions(questionId);
             }
@@ -198,7 +208,8 @@ public class QuestionAdminService {
     /* ---------------- DM-12 / §4.3：删题 ---------------- */
 
     /**
-     * DM-12/FR-12/§4.3：删除题目。有答卷 → 逻辑删除（历史答卷仍按 question_id 还原）；无答卷 → 物理删除。
+     * DM-12/FR-12/§4.3：删除题目。已发布/已关闭<b>或有</b>答卷 → 逻辑删除（历史答卷仍按 question_id 还原）；
+     * 草稿且无答卷 → 物理删除。
      *
      * @return 是否走了逻辑删除（前端据此提示「已隐藏，历史答卷不受影响」）
      */
@@ -221,9 +232,13 @@ public class QuestionAdminService {
      * 新增选项。<b>方案 §6.2 只列了选项的 PUT/DELETE</b>，但 FR-08 要求「选择题至少 2 个选项」，
      * 已有题目补选项没有别的入口（删题重建在有答卷时被 §4.3 禁止），故本接口是必要的补充，
      * 已在 PR 说明里作为方案缺口上报，不自行改动其他口径。
+     *
+     * <p>H1 后本接口只在草稿态可用（加选项属于改结构），并补 {@code @Transactional} 与同类写方法对齐（L1）。
      */
+    @Transactional
     public List<QuestionVO> addOption(AdminScope scope, long uid, long questionId, OptionFormDTO form) {
         Target target = requireQuestion(scope, uid, questionId);
+        requireStructureEditable(target.survey);
         if (!Constants.isChoice(target.question.getType())) {
             throw new BizException(ErrorCode.BAD_REQUEST, "填空题没有选项，不能添加选项");
         }
@@ -244,11 +259,23 @@ public class QuestionAdminService {
         return listQuestions(scope, uid, target.survey.getId());
     }
 
-    /** FR-12/§4.3：删选项。有答卷 → 逻辑删除；无答卷 → 物理删除并重排剩余选项序号。 */
+    /**
+     * FR-12/§4.3：删选项。已发布/已关闭<b>或有</b>答卷 → 逻辑删除；草稿且无答卷 → 物理删除并重排剩余序号。
+     *
+     * <p>BR-04 的「选择题至少 2 个选项」在<b>非草稿</b>问卷上直接拦住删到只剩 1 个的情况：
+     * 已发布的卷结构锁死、不能加选项回来，若允许删到 1 个，游客打开就是不合规的选择题（DM-09 被绕过）。
+     * 草稿态不设此限（还能加回来），保持原有行为不变。
+     */
     @Transactional
     public List<QuestionVO> deleteOption(AdminScope scope, long uid, long optionId) {
         Target target = requireOption(scope, uid, optionId);
         long questionId = target.question.getId();
+        if (target.statusLocked && Constants.isChoice(target.question.getType())
+                && surveys.listOptionOrder(questionId).size() <= Constants.MIN_OPTIONS_FOR_CHOICE) {
+            throw new BizException(ErrorCode.BAD_REQUEST,
+                    "选择题至少保留 " + Constants.MIN_OPTIONS_FOR_CHOICE + " 个选项（BR-04），"
+                            + "已发布的问卷不能删到低于该下限");
+        }
         if (target.locked) {
             surveys.softDeleteOption(optionId);
         } else {
@@ -265,10 +292,13 @@ public class QuestionAdminService {
 
     /* ---------------- 内部 ---------------- */
 
-    /** 题目 + 所属问卷 + 是否锁定（有答卷）三件套，避免每个方法重复查两遍。 */
+    /** 题目 + 所属问卷 + 两把锁（状态锁 / 删除方式锁），避免每个方法重复查两遍。 */
     private static final class Target {
         private Question question;
         private AdminSurveyRow survey;
+        /** 状态锁：问卷已离开草稿（需求书 §4.3「已发布：题目锁定」）。 */
+        private boolean statusLocked;
+        /** 删除方式锁：状态锁 ∪ 已有答卷；true 时删除走逻辑删除。 */
         private boolean locked;
     }
 
@@ -292,9 +322,32 @@ public class QuestionAdminService {
         Target target = new Target();
         target.question = question;
         target.survey = survey;
-        // §4.3 判定唯一依据：答卷数。此处复用列表 SQL 已带回的 sheet_count，不再单独查一次。
-        target.locked = survey.getSheetCount() > 0;
+        // H1：状态锁看 status，删除方式锁 = 状态锁 ∪ 答卷数（复用列表 SQL 已带回的 sheet_count，不再单独查）
+        target.statusLocked = survey.getStatus() != Constants.SURVEY_DRAFT;
+        target.locked = target.statusLocked || survey.getSheetCount() > 0;
         return target;
+    }
+
+    /**
+     * H1：非草稿问卷的题目结构不可变（需求书 §4.3 状态机「已发布：题目锁定」）。
+     * 加题 / 加选项 / 移序属于改结构 → 40903；改题干与选项文案不受本方法约束。
+     */
+    private void requireStructureEditable(AdminSurveyRow survey) {
+        if (survey.getStatus() != Constants.SURVEY_DRAFT) {
+            throw new BizException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "问卷已" + statusName(survey.getStatus()) + "，题目已锁定（需求书 §4.3），"
+                            + "只能修改题干与选项文案");
+        }
+    }
+
+    private static String statusName(int status) {
+        if (status == Constants.SURVEY_PUBLISHED) {
+            return "发布";
+        }
+        if (status == Constants.SURVEY_CLOSED) {
+            return "关闭";
+        }
+        return "离开草稿";
     }
 
     private void validateForm(QuestionFormDTO form, String label) {

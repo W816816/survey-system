@@ -843,6 +843,150 @@ class AdminSurveyIntegrationTest {
         assertThat(remaining.get(0).path("options").size()).isEqualTo(1);
     }
 
+    /* ---------------- H1：已发布问卷题目锁定（需求书 §4.3 状态机） ---------------- */
+
+    /**
+     * H1 回归：锁定判定看<b>状态</b>，不看答卷数。已发布但一份答卷都没有的问卷，
+     * 此前仍能改题型 / 物理删题 / 删到 1 个选项，等于绕过 DM-09 的发布校验。
+     */
+    @Test
+    void publishedSurvey_locksQuestionTypeWithoutAnySheets() throws Exception {
+        Account admin = login(true, false);
+        long id = insertSurvey("H1 已发布零答卷", Constants.SURVEY_PUBLISHED, admin.uid);
+        long questionId = insertQuestion(id, Constants.Q_TYPE_SINGLE, "H1 已发布改题型", 1, Constants.NOT_DELETED);
+        insertOptionReturningId(questionId, "H1 甲", 1);
+        insertOptionReturningId(questionId, "H1 乙", 2);
+        // 前置事实：确实零答卷，锁定只能来自状态
+        assertThat(jdbc.queryForObject("SELECT COUNT(1) FROM answer_sheet WHERE survey_id = ?",
+                Integer.class, id)).isZero();
+
+        expectError(as(admin.session, put("/api/admin/questions/" + questionId),
+                JSON.createObjectNode().put("type", Constants.Q_TYPE_MULTI).put("title", "H1 想改多选")),
+                40001, 400);
+        assertThat(jdbc.queryForObject("SELECT type FROM question WHERE id = ?", Integer.class, questionId))
+                .isEqualTo(Constants.Q_TYPE_SINGLE);
+        // 题干文案照常可改（DM-12：锁的是结构，不是文案）
+        JsonNode after = data(as(admin.session, put("/api/admin/questions/" + questionId),
+                JSON.createObjectNode().put("type", Constants.Q_TYPE_SINGLE).put("title", "H1 改过的题干")));
+        assertThat(after.get(0).path("title").asText()).isEqualTo("H1 改过的题干");
+    }
+
+    /** H1 回归：已发布零答卷 → 删题是逻辑删除（不能物理抹掉，否则游客打开就是缺题的卷）。 */
+    @Test
+    void publishedSurvey_deletesQuestionLogicallyWithoutSheets() throws Exception {
+        Account admin = login(true, false);
+        long id = insertSurvey("H1 已发布零答卷删题", Constants.SURVEY_PUBLISHED, admin.uid);
+        long keep = insertQuestion(id, Constants.Q_TYPE_TEXT, "H1 保留题", 1, Constants.NOT_DELETED);
+        long drop = insertQuestion(id, Constants.Q_TYPE_TEXT, "H1 被删题", 2, Constants.NOT_DELETED);
+
+        JsonNode result = data(as(admin.session, delete("/api/admin/questions/" + drop), null));
+        assertThat(result.path("softDeleted").asBoolean()).isTrue();
+        // 行还在（历史与审计可追溯），只是 is_deleted=1
+        assertThat(jdbc.queryForObject("SELECT COUNT(1) FROM question WHERE id = ?", Integer.class, drop))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT is_deleted FROM question WHERE id = ?", Integer.class, drop))
+                .isEqualTo(1);
+        // 列表里不再出现该题，游客打开也就看不到它
+        List<Long> visible = ids(data(as(admin.session, get("/api/admin/surveys/" + id + "/questions"), null)));
+        assertThat(visible).containsExactly(keep);
+    }
+
+    /** H1 回归：已发布零答卷 → 加题 / 加选项 / 移序都是改结构，40903。 */
+    @Test
+    void publishedSurvey_rejectsStructureChanges() throws Exception {
+        Account admin = login(true, false);
+        long id = insertSurvey("H1 已发布改结构", Constants.SURVEY_PUBLISHED, admin.uid);
+        long first = insertQuestion(id, Constants.Q_TYPE_SINGLE, "H1 结构题一", 1, Constants.NOT_DELETED);
+        insertOptionReturningId(first, "H1 甲", 1);
+        insertOptionReturningId(first, "H1 乙", 2);
+        long second = insertQuestion(id, Constants.Q_TYPE_SINGLE, "H1 结构题二", 2, Constants.NOT_DELETED);
+        insertOptionReturningId(second, "H1 甲", 1);
+        insertOptionReturningId(second, "H1 乙", 2);
+
+        expectError(as(admin.session, post("/api/admin/surveys/" + id + "/questions/batch"),
+                batchJson(question(Constants.Q_TYPE_TEXT, "H1 发布后加题"))), 40903, 409);
+        expectError(as(admin.session, post("/api/admin/questions/" + first + "/options"),
+                JSON.createObjectNode().put("content", "H1 发布后加选项")), 40903, 409);
+        expectError(as(admin.session, post("/api/admin/questions/" + second + "/move?dir=" + Constants.MOVE_UP),
+                null), 40903, 409);
+        // 三次拒绝都不该留下任何变更
+        assertThat(jdbc.queryForObject("SELECT COUNT(1) FROM question WHERE survey_id = ?", Integer.class, id))
+                .isEqualTo(2);
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(1) FROM question_option WHERE question_id = ?", Integer.class, first)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT sort_order FROM question WHERE id = ?", Integer.class, first))
+                .isEqualTo(1);
+    }
+
+    /** H1 回归：BR-04 —— 已发布选择题不能删到只剩 1 个可见选项；3 个删到 2 个仍允许（逻辑删）。 */
+    @Test
+    void publishedSurvey_keepsMinimumVisibleOptions() throws Exception {
+        Account admin = login(true, false);
+        long four = insertSurvey("H1 四选项删到三", Constants.SURVEY_PUBLISHED, admin.uid);
+        long fourQuestion = insertQuestion(four, Constants.Q_TYPE_SINGLE, "H1 四选项", 1, Constants.NOT_DELETED);
+        long dropOne = insertOptionReturningId(fourQuestion, "H1 删这个", 1);
+        insertOptionReturningId(fourQuestion, "H1 留 1", 2);
+        insertOptionReturningId(fourQuestion, "H1 留 2", 3);
+        insertOptionReturningId(fourQuestion, "H1 留 3", 4);
+        data(as(admin.session, delete("/api/admin/options/" + dropOne), null));
+        assertThat(questionNode(data(as(admin.session,
+                get("/api/admin/surveys/" + four + "/questions"), null)), fourQuestion).path("options").size())
+                .isEqualTo(3);
+
+        long two = insertSurvey("H1 两选项删到一", Constants.SURVEY_PUBLISHED, admin.uid);
+        long twoQuestion = insertQuestion(two, Constants.Q_TYPE_SINGLE, "H1 两选项", 1, Constants.NOT_DELETED);
+        long dropTwo = insertOptionReturningId(twoQuestion, "H1 想删", 1);
+        insertOptionReturningId(twoQuestion, "H1 只剩这个", 2);
+        expectError(as(admin.session, delete("/api/admin/options/" + dropTwo), null), 40001, 400);
+        // 拒绝后两个选项都还在
+        assertThat(jdbc.queryForObject("SELECT COUNT(1) FROM question_option WHERE question_id = ?",
+                Integer.class, twoQuestion)).isEqualTo(2);
+    }
+
+    /** H1 回归：已关闭（status=2）与已发布同样锁定。 */
+    @Test
+    void closedSurvey_isAlsoLocked() throws Exception {
+        Account admin = login(true, false);
+        long id = insertSurvey("H1 已关闭", Constants.SURVEY_CLOSED, admin.uid);
+        long questionId = insertQuestion(id, Constants.Q_TYPE_SINGLE, "H1 已关闭改题型", 1, Constants.NOT_DELETED);
+        insertOptionReturningId(questionId, "H1 甲", 1);
+        insertOptionReturningId(questionId, "H1 乙", 2);
+
+        expectError(as(admin.session, put("/api/admin/questions/" + questionId),
+                JSON.createObjectNode().put("type", Constants.Q_TYPE_TEXT).put("title", "H1 已关闭想改填空")),
+                40001, 400);
+        expectError(as(admin.session, post("/api/admin/surveys/" + id + "/questions/batch"),
+                batchJson(question(Constants.Q_TYPE_TEXT, "H1 已关闭加题"))), 40903, 409);
+        // 文案仍可改
+        assertThat(data(as(admin.session, put("/api/admin/questions/" + questionId),
+                JSON.createObjectNode().put("type", Constants.Q_TYPE_SINGLE).put("title", "H1 已关闭改文案")))
+                .get(0).path("title").asText()).isEqualTo("H1 已关闭改文案");
+    }
+
+    /** H1 边界：仍是草稿（且无答卷）→ 结构照常可改，物理删除行为不变（与既有 3 个草稿用例互证）。 */
+    @Test
+    void draftSurvey_structureStaysEditable() throws Exception {
+        Account admin = login(true, false);
+        long id = createSurvey(admin.session, "H1 草稿仍可编辑");
+        long questionId = insertQuestion(id, Constants.Q_TYPE_SINGLE, "H1 草稿题", 1, Constants.NOT_DELETED);
+        insertOptionReturningId(questionId, "H1 甲", 1);
+        insertOptionReturningId(questionId, "H1 乙", 2);
+
+        data(as(admin.session, post("/api/admin/surveys/" + id + "/questions/batch"),
+                batchJson(question(Constants.Q_TYPE_TEXT, "H1 草稿加题"))));
+        data(as(admin.session, post("/api/admin/questions/" + questionId + "/options"),
+                JSON.createObjectNode().put("content", "H1 草稿加选项")));
+        assertThat(questionNode(data(as(admin.session, get("/api/admin/surveys/" + id + "/questions"), null)),
+                questionId).path("options").size()).isEqualTo(3);
+        // 草稿态删到 2 个仍允许（保持既有行为，DM-09 在发布时兜底）
+        long drop = insertOptionReturningId(questionId, "H1 草稿删这个", 3);
+        data(as(admin.session, delete("/api/admin/options/" + drop), null));
+        // 改题型也照常
+        assertThat(data(as(admin.session, put("/api/admin/questions/" + questionId),
+                JSON.createObjectNode().put("type", Constants.Q_TYPE_MULTI).put("title", "H1 草稿改多选")))
+                .get(0).path("type").asInt()).isEqualTo(Constants.Q_TYPE_MULTI);
+    }
+
     /** FR-08：选项文案必填、≤200 字；填空题不允许加选项。 */
     @Test
     void optionValidation_contentRequiredAndTypeAware() throws Exception {

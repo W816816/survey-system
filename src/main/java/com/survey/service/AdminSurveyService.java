@@ -233,7 +233,8 @@ public class AdminSurveyService {
         vo.setCreatorName(row.getCreatorName());
         vo.setQuestionCount(row.getQuestionCount());
         vo.setSheetCount(row.getSheetCount());
-        vo.setTypeLocked(row.getSheetCount() > 0);
+        // H1：锁定与否先看状态（需求书 §4.3「已发布：题目锁定」），再看有无答卷（FR-12/BR-10）
+        vo.setTypeLocked(row.getStatus() != Constants.SURVEY_DRAFT || row.getSheetCount() > 0);
         vo.setCreateTime(row.getCreateTime());
         vo.setUpdateTime(row.getUpdateTime());
         if (withPublishable) {
