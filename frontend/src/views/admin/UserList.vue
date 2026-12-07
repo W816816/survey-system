@@ -333,7 +333,7 @@ onMounted(load)
         </template>
       </el-table-column>
       <el-table-column prop="createTime" label="创建时间" width="170" />
-      <el-table-column label="操作" width="180">
+      <el-table-column label="操作" width="150" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openResetPassword(row)">重置密码</el-button>
           <el-button
@@ -361,10 +361,19 @@ onMounted(load)
     />
 
     <el-dialog v-model="createVisible" title="新增用户" width="460px" destroy-on-close>
-      <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="88px" @submit.prevent="onCreate">
+      <el-form
+        ref="createFormRef"
+        :model="createForm"
+        :rules="createRules"
+        label-width="88px"
+        autocomplete="off"
+        @submit.prevent="onCreate"
+      >
         <el-form-item label="用户名" prop="username">
           <el-input
             v-model.trim="createForm.username"
+            name="new-user-username"
+            autocomplete="off"
             :maxlength="USERNAME_MAX"
             placeholder="3~50 位唯一用户名"
             clearable
@@ -373,7 +382,9 @@ onMounted(load)
         <el-form-item label="初始密码" prop="password">
           <el-input
             v-model="createForm.password"
+            name="new-user-password"
             type="password"
+            autocomplete="new-password"
             :maxlength="PASSWORD_MAX"
             show-password
             :placeholder="`长度 ${PASSWORD_MIN}~${PASSWORD_MAX} 位`"
@@ -406,12 +417,15 @@ onMounted(load)
         :model="resetForm"
         :rules="resetRules"
         label-width="88px"
+        autocomplete="off"
         @submit.prevent="onResetPassword"
       >
         <el-form-item label="新密码" prop="password">
           <el-input
             v-model="resetForm.password"
+            name="reset-new-password"
             type="password"
+            autocomplete="new-password"
             :maxlength="PASSWORD_MAX"
             show-password
             :placeholder="`长度 ${PASSWORD_MIN}~${PASSWORD_MAX} 位`"
@@ -420,7 +434,9 @@ onMounted(load)
         <el-form-item label="确认密码" prop="confirmPassword">
           <el-input
             v-model="resetForm.confirmPassword"
+            name="reset-confirm-password"
             type="password"
+            autocomplete="new-password"
             :maxlength="PASSWORD_MAX"
             show-password
             placeholder="请再次输入新密码"
