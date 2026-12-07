@@ -42,6 +42,24 @@ public final class Constants {
     public static final int SURVEY_PUBLISHED = 1;
     public static final int SURVEY_CLOSED = 2;
 
+    /* ---------- 状态机白名单（DM-10：只列允许的转移，其余一律 40903） ----------
+     * 0→1 发布、1→2 关闭、2→1 重新开放。删除是独立动作（FR-09 逻辑删除），不占转移位。
+     * 需求书 §9「状态值集中定义为常量」，故白名单放这里而不是散在 service 内。*/
+    public static final java.util.Set<String> SURVEY_TRANSITIONS = java.util.Collections.unmodifiableSet(
+            new java.util.HashSet<>(java.util.Arrays.asList(
+                    transitionKey(SURVEY_DRAFT, SURVEY_PUBLISHED),
+                    transitionKey(SURVEY_PUBLISHED, SURVEY_CLOSED),
+                    transitionKey(SURVEY_CLOSED, SURVEY_PUBLISHED))));
+
+    /** 转移是否被状态机允许（DM-10）。 */
+    public static boolean isAllowedTransition(int from, int to) {
+        return SURVEY_TRANSITIONS.contains(transitionKey(from, to));
+    }
+
+    private static String transitionKey(int from, int to) {
+        return from + "->" + to;
+    }
+
     /* ---------- 逻辑删除位 ---------- */
     public static final int NOT_DELETED = 0;
     public static final int DELETED = 1;
@@ -74,4 +92,21 @@ public final class Constants {
     /* ---------- 填空题上限（方案 §4.5：500 字 < VARCHAR(1000)） ---------- */
     public static final int TEXT_ANSWER_MAX = 500;
     public static final int SURVEY_TITLE_MAX = 100;
+
+    /* ---------- 管理端文本上限（DDL 列宽即硬约束，与 §4.5 同一思路：服务端先卡再落库） ---------- */
+    public static final int SURVEY_DESC_MAX = 500;
+    public static final int QUESTION_TITLE_MAX = 200;
+    public static final int OPTION_CONTENT_MAX = 200;
+
+    /* ---------- 发布校验（DM-09 / BR-04） ---------- */
+    public static final int MIN_QUESTIONS_TO_PUBLISH = 1;
+    public static final int MIN_OPTIONS_FOR_CHOICE = 2;
+
+    /* ---------- 单次批量上限（FR-10 批量加题；方案未给数字，取课程作业量级，超限按 40001） ---------- */
+    public static final int MAX_QUESTIONS_PER_ADD = 50;
+    public static final int MAX_OPTIONS_PER_QUESTION = 26;
+
+    /* ---------- 排序方向（FR-11 / DM-11） ---------- */
+    public static final String MOVE_UP = "up";
+    public static final String MOVE_DOWN = "down";
 }
