@@ -14,5 +14,5 @@ export function logout() {
 }
 
 export function me() {
-  return http.get('/api/auth/me')
+  return http.get('/api/auth/me', { silent401: true })
 }

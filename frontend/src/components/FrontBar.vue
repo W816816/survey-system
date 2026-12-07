@@ -1,14 +1,21 @@
 <script setup>
 // 前台顶栏（方案 §2.3 公共部分）：游客只看「登录」，登录后按 role / canPublish 出不同入口（§4.1）。
 // 入口只是导航，真实权限由后端 401/403 判定（§1.3）。
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { isAdmin, isLogged, logout, session } from '@/stores/session'
+import { isAdmin, isLogged, loadMe, logout, session } from '@/stores/session'
 
 const router = useRouter()
 const props = defineProps({
   // 非首页时给出「返回列表」的去处（FR-02 → FR-03 的来回跳转）
   back: { type: Boolean, default: false },
+})
+
+onMounted(() => {
+  if (!session.loaded) {
+    loadMe().catch(() => {})
+  }
 })
 
 async function onLogout() {

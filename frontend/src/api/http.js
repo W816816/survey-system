@@ -15,7 +15,7 @@ function currentRedirect() {
   return encodeURIComponent(route)
 }
 
-async function request(method, url, body) {
+async function request(method, url, body, { silent401 = false } = {}) {
   const options = {
     method,
     credentials: 'same-origin',
@@ -44,9 +44,10 @@ async function request(method, url, body) {
   }
 
   if (response.status === 401) {
-    // §1.3 唯一口径：接口 401 → 前端跳登录并回跳（页面层不做 302）
-    const redirect = currentRedirect()
-    if (!window.location.pathname.startsWith('/login')) {
+    // §1.3 唯一口径：接口 401 → 前端跳登录并回跳（页面层不做 302）；
+    // silent401 仅用于 /api/auth/me 静默探测登录态，由路由守卫决定是否跳登录。
+    if (!silent401 && !window.location.pathname.startsWith('/login')) {
+      const redirect = currentRedirect()
       window.location.assign('/login?redirect=' + redirect)
     }
     throw new ApiError(40101, (payload && payload.msg) || '未登录', 401)
@@ -62,8 +63,8 @@ async function request(method, url, body) {
 }
 
 export const http = {
-  get: (url) => request('GET', url),
-  post: (url, body) => request('POST', url, body ?? {}),
-  put: (url, body) => request('PUT', url, body ?? {}),
-  del: (url) => request('DELETE', url),
+  get: (url, opts) => request('GET', url, undefined, opts),
+  post: (url, body, opts) => request('POST', url, body ?? {}, opts),
+  put: (url, body, opts) => request('PUT', url, body ?? {}, opts),
+  del: (url, opts) => request('DELETE', url, undefined, opts),
 }

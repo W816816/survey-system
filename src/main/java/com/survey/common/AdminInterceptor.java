@@ -23,7 +23,7 @@ public class AdminInterceptor implements HandlerInterceptor {
         Long uid = Sessions.uid(request);
         if (uid == null) {
             if (isApi(request)) {
-                writer.write(response, ErrorCode.UNAUTHORIZED, ErrorCode.UNAUTHORIZED.msg());
+                writer.write(response, ErrorCode.UNAUTHORIZED, Sessions.unauthorizedMessage(request));
                 return false;
             }
             return true;
