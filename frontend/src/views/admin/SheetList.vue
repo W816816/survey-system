@@ -94,7 +94,7 @@ onMounted(async () => {
     </div>
     <el-form inline class="filters">
       <el-form-item label="问卷">
-        <el-select v-model="filters.surveyId" placeholder="选择问卷" style="width: 260px" @change="search">
+        <el-select v-model="filters.surveyId" placeholder="选择问卷" clearable style="width: 260px" @change="search">
           <el-option v-for="item in surveys" :key="item.id" :label="item.title" :value="String(item.id)" />
         </el-select>
       </el-form-item>
