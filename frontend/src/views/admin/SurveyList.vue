@@ -101,6 +101,10 @@ function openQuestions(row) {
   router.push(`${isMy.value ? '/my-admin' : '/admin'}/surveys/${row.id}/questions`)
 }
 
+function openStat(row) {
+  router.push(`${isMy.value ? '/my-admin' : '/admin'}/surveys/${row.id}/stat`)
+}
+
 /** DM-09：发布失败（无题/选择题选项不足）后端返回 40902，问卷保持草稿，这里把原因透出来。 */
 async function onPublish(row) {
   try {
@@ -201,10 +205,11 @@ onMounted(load)
       <el-table-column v-if="!isMy" prop="creatorName" label="创建人" width="110" />
       <el-table-column prop="questionCount" label="题目" width="70" align="center" />
       <el-table-column prop="sheetCount" label="答卷" width="70" align="center" />
-      <el-table-column label="操作" min-width="260">
+      <el-table-column label="操作" min-width="300">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
           <el-button link type="primary" @click="openQuestions(row)">题目</el-button>
+          <el-button link type="primary" @click="openStat(row)">统计</el-button>
           <el-button v-if="row.status === 0" link type="success" @click="onPublish(row)">发布</el-button>
           <el-button v-if="row.status === 1" link type="warning" @click="onClose(row)">关闭</el-button>
           <el-button v-if="row.status === 2" link type="success" @click="onReopen(row)">重新开放</el-button>

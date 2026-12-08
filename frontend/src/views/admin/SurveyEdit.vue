@@ -108,6 +108,7 @@ onMounted(load)
       <el-form-item>
         <el-button type="primary" :loading="saving" @click="onSave">保存</el-button>
         <el-button @click="router.push(`${prefix}/surveys/${id}/questions`)">题目编辑</el-button>
+        <el-button @click="router.push(`${prefix}/surveys/${id}/stat`)">统计结果</el-button>
         <el-button v-if="detail && detail.status === 0" type="success" @click="onPublish">发布</el-button>
         <el-button v-if="detail && detail.status === 1" type="warning" @click="onClose">关闭</el-button>
         <el-button v-if="detail && detail.status === 2" type="success" @click="onReopen">重新开放</el-button>

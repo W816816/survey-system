@@ -4,6 +4,7 @@ import com.survey.common.AdminScope;
 import com.survey.common.RequireLogin;
 import com.survey.service.AdminSurveyService;
 import com.survey.service.QuestionAdminService;
+import com.survey.service.StatService;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,8 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequireLogin
 public class MyAdminSurveyController extends SurveyAdminController {
 
-    public MyAdminSurveyController(AdminSurveyService surveyService, QuestionAdminService questionService) {
-        super(surveyService, questionService);
+    public MyAdminSurveyController(AdminSurveyService surveyService,
+                                   QuestionAdminService questionService,
+                                   StatService statService) {
+        super(surveyService, questionService, statService);
     }
 
     @Override

@@ -53,6 +53,13 @@ export function reopenSurvey(scope, id) {
   return http.post(`${base(scope)}/surveys/${q(id)}/reopen`)
 }
 
+/* ---------------- 统计（FR-16、BR-12、DM-15） ---------------- */
+
+/** DM-15：按题统计人数与占比（多选分母=答卷数）、填空题原文列表。 */
+export function surveyStat(scope, id) {
+  return http.get(`${base(scope)}/surveys/${q(id)}/stat`)
+}
+
 /* ---------------- 题目（FR-10~FR-12、DM-11~DM-12） ---------------- */
 
 export function listQuestions(scope, surveyId) {
