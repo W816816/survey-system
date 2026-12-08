@@ -132,7 +132,7 @@ public class AdminSheetService {
         return result;
     }
 
-    /** 轻量日期校验：只接受 yyyy-MM-dd，非法输入按 40001 处理（不拼进 SQL）。 */
+    /** 日期参数校验：必须是真实存在的 yyyy-MM-dd（2026-02-31 这类语法合法但日历非法的也挡下）。 */
     private String normalizeDate(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
             return null;
@@ -140,6 +140,12 @@ public class AdminSheetService {
         String value = raw.trim();
         if (!value.matches("\\d{4}-\\d{2}-\\d{2}")) {
             throw new BizException(ErrorCode.BAD_REQUEST, "日期格式应为 yyyy-MM-dd");
+        }
+        try {
+            // 走一次真实日历解析：不合法日期在拼进 SQL 前就转 40001，避免 MySQL 抛 50000
+            java.time.LocalDate.parse(value);
+        } catch (java.time.format.DateTimeParseException ex) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "日期不存在：" + value);
         }
         return value;
     }

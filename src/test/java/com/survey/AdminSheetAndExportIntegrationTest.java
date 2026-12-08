@@ -274,6 +274,15 @@ class AdminSheetAndExportIntegrationTest {
                 .session(admin.session)).andReturn();
         assertThat(bad.getResponse().getStatus()).isEqualTo(400);
         assertThat(json(bad).path("code").asInt()).isEqualTo(40001);
+
+        // 语法匹配但日历不存在：不能落到 MySQL 500，必须 40001（打磨项）
+        for (String invalid : new String[]{"2026-02-31", "2026-13-01", "2026-00-10"}) {
+            MvcResult unreal = mvc.perform(get("/api/admin/sheets")
+                    .param("surveyId", String.valueOf(surveyId))
+                    .param("to", invalid).session(admin.session)).andReturn();
+            assertThat(unreal.getResponse().getStatus()).as("日期 %s 应 400", invalid).isEqualTo(400);
+            assertThat(json(unreal).path("code").asInt()).isEqualTo(40001);
+        }
     }
 
     /** 非 ADMIN 访问 /api/admin/sheets → 403；未登录 → 401。 */
@@ -376,6 +385,11 @@ class AdminSheetAndExportIntegrationTest {
         String disposition = result.getResponse().getHeader("Content-Disposition");
         assertThat(disposition).contains("filename*=UTF-8''");
         assertThat(disposition).contains(ExportService.encodeFileName("答卷_" + title + "_"));
+        // 文件名时间戳取 Asia/Shanghai（主机是 UTC+9，取系统默认会差一小时）
+        String shanghaiNow = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Shanghai"))
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmm"));
+        assertThat(java.net.URLDecoder.decode(disposition, StandardCharsets.UTF_8))
+                .contains("_" + shanghaiNow.substring(0, 10));
 
         // 原始字节必须以 EF BB BF 开头，否则 Excel 中文乱码（DM-20）
         byte[] bytes = result.getResponse().getContentAsByteArray();
