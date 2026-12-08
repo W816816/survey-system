@@ -1,9 +1,11 @@
 <script setup>
-// 管理端问卷列表（FR-07、DM-08~DM-10）：含草稿在内的全部状态，可按状态/标题关键字过滤。
-// 数据范围由路由前缀决定（§4.1）：/admin/** 走 ADMIN 全量，/my-admin/** 只出自己的问卷。
+// 管理端 / 创作台问卷列表：支持按状态、关键字筛选，新建、编辑、题目、统计、状态流转与删除
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, Search } from '@element-plus/icons-vue'
+import MorphBubbleModal from '@/components/MorphBubbleModal.vue'
+import SlidingTabs from '@/components/SlidingTabs.vue'
 import {
   closeSurvey,
   createSurvey,
@@ -12,7 +14,14 @@ import {
   publishSurvey,
   reopenSurvey,
 } from '@/api/admin'
-import { SURVEY_STATUS_LABEL, SURVEY_STATUS_TAG, SURVEY_DESC_MAX, SURVEY_TITLE_MAX } from '@/constants'
+import {
+  SURVEY_CLOSED,
+  SURVEY_DESC_MAX,
+  SURVEY_DRAFT,
+  SURVEY_PUBLISHED,
+  SURVEY_STATUS_LABEL,
+  SURVEY_TITLE_MAX,
+} from '@/constants'
 
 const route = useRoute()
 const router = useRouter()
@@ -29,10 +38,33 @@ const filters = reactive({ status: '', keyword: '' })
 
 const creating = ref(false)
 const createVisible = ref(false)
+const createOrigin = ref(null)
 const createForm = reactive({ title: '', description: '' })
 
-const statusTag = (status) => SURVEY_STATUS_TAG[status] || 'info'
+const statusTabs = [
+  { label: '全部', value: '' },
+  { label: '草稿', value: SURVEY_DRAFT },
+  { label: '已发布', value: SURVEY_PUBLISHED },
+  { label: '已关闭', value: SURVEY_CLOSED },
+]
+
+function openCreate(event) {
+  const el = event?.target?.closest?.('button, a, [role="button"]') || event?.currentTarget
+  if (el && el.getBoundingClientRect) {
+    const r = el.getBoundingClientRect()
+    createOrigin.value = { left: r.left, top: r.top, width: r.width, height: r.height }
+  } else {
+    createOrigin.value = null
+  }
+  createVisible.value = true
+}
+
 const statusText = (status) => SURVEY_STATUS_LABEL[status] || '未知'
+const statusPillClass = (status) => {
+  if (status === SURVEY_PUBLISHED) return 'status-pill--success'
+  if (status === SURVEY_CLOSED) return 'status-pill--warning'
+  return 'status-pill--info'
+}
 
 async function load() {
   loading.value = true
@@ -52,6 +84,11 @@ async function load() {
   }
 }
 
+function selectStatus(val) {
+  filters.status = val
+  search()
+}
+
 function search() {
   page.value = 1
   load()
@@ -69,9 +106,8 @@ function onSizeChange(next) {
 }
 
 async function onCreate() {
-  // 前端只做体验层预校验，标题 trim 后必填与 ≤100 由服务端把关（DM-08）
   if (!createForm.title.trim()) {
-    ElMessage.warning('标题不能为空')
+    ElMessage.warning('请输入问卷标题')
     return
   }
   creating.value = true
@@ -80,11 +116,10 @@ async function onCreate() {
       title: createForm.title.trim(),
       description: createForm.description.trim(),
     })
-    ElMessage.success('已创建草稿')
+    ElMessage.success('草稿已创建，接下来可以继续完善题目')
     createForm.title = ''
     createForm.description = ''
     createVisible.value = false
-    // 新建后直接进编辑页，省一次「找自己刚建的卷」
     await router.push(`${isMy.value ? '/my-admin' : '/admin'}/surveys/${created.id}`)
   } catch (error) {
     ElMessage.error(error.message || '创建失败')
@@ -105,11 +140,10 @@ function openStat(row) {
   router.push(`${isMy.value ? '/my-admin' : '/admin'}/surveys/${row.id}/stat`)
 }
 
-/** DM-09：发布失败（无题/选择题选项不足）后端返回 40902，问卷保持草稿，这里把原因透出来。 */
 async function onPublish(row) {
   try {
     await publishSurvey(scope.value, row.id)
-    ElMessage.success('已发布')
+    ElMessage.success('问卷已发布上线')
   } catch (error) {
     ElMessage.error(error.message || '发布校验未通过，问卷仍为草稿')
   } finally {
@@ -120,7 +154,7 @@ async function onPublish(row) {
 async function onClose(row) {
   try {
     await closeSurvey(scope.value, row.id)
-    ElMessage.success('已关闭，前台不再可答')
+    ElMessage.success('问卷已关闭，前台将不再接受新作答')
   } catch (error) {
     ElMessage.error(error.message || '关闭失败')
   } finally {
@@ -131,7 +165,7 @@ async function onClose(row) {
 async function onReopen(row) {
   try {
     await reopenSurvey(scope.value, row.id)
-    ElMessage.success('已重新开放')
+    ElMessage.success('问卷已重新开放')
   } catch (error) {
     ElMessage.error(error.message || '重新开放失败')
   } finally {
@@ -139,23 +173,22 @@ async function onReopen(row) {
   }
 }
 
-/** FR-09/DM-10：删除是逻辑删除。已有答卷时二次确认，避免误删正在收集的数据。 */
 async function onDelete(row) {
   const hasSheets = row.sheetCount > 0
   try {
     await ElMessageBox.confirm(
       hasSheets
-        ? `「${row.title}」已有 ${row.sheetCount} 份答卷。删除为逻辑删除，答卷历史仍会保留但问卷不再可见，确定删除？`
-        : `确定删除问卷「${row.title}」？`,
+        ? `「${row.title}」已收集 ${row.sheetCount} 份答卷。删除后问卷将不再对外展示，已有答卷历史仍会妥善保留，确认删除吗？`
+        : `确认删除问卷「${row.title}」吗？`,
       '删除问卷',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' },
     )
   } catch (error) {
     return
   }
   try {
     await deleteSurvey(scope.value, row.id)
-    ElMessage.success('已删除')
+    ElMessage.success('问卷已删除')
     load()
   } catch (error) {
     ElMessage.error(error.message || '删除失败')
@@ -166,104 +199,243 @@ onMounted(load)
 </script>
 
 <template>
-  <div v-loading="loading">
-    <div class="head">
-      <h2 class="title">{{ isMy ? '我的问卷' : '问卷管理' }}</h2>
-      <el-button type="primary" @click="createVisible = true">新建问卷</el-button>
-    </div>
-    <p class="sub">
-      {{ isMy ? '只显示我创建的问卷（§4.1 归属校验）。' : '管理员可管理全部问卷。' }}
-      删除为逻辑删除，历史答卷保留（FR-09、FR-12）。
-    </p>
+  <div v-loading="loading" class="survey-manage">
+    <header class="section-header">
+      <div>
+        <h1 class="section-title">{{ isMy ? '我的问卷' : '问卷管理' }}</h1>
+        <p class="section-subtitle">
+          {{ isMy ? '管理由你创建的全部问卷，支持题目编排、发布与结果分析。' : '统一管理全平台问卷的生命周期、题目内容与数据统计。' }}
+        </p>
+      </div>
+      <el-button type="primary" size="default" @click="openCreate($event)">
+        <el-icon style="margin-right: 5px"><Plus /></el-icon>
+        新建问卷
+      </el-button>
+    </header>
 
-    <el-form class="filters" inline @submit.prevent="search">
-      <el-form-item label="状态">
-        <el-select v-model="filters.status" placeholder="全部" clearable style="width: 120px" @change="search">
-          <el-option label="全部" value="" />
-          <el-option label="草稿" :value="0" />
-          <el-option label="已发布" :value="1" />
-          <el-option label="已关闭" :value="2" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="标题">
-        <el-input v-model="filters.keyword" placeholder="关键字（% 与 _ 按字面匹配）" clearable style="width: 220px"
-          @keyup.enter="search" @clear="search" />
-      </el-form-item>
-      <el-form-item>
-        <el-button @click="search">查询</el-button>
-      </el-form-item>
-    </el-form>
+    <!-- 筛选工具栏 -->
+    <section class="toolbar-card page-card">
+      <SlidingTabs
+        v-model="filters.status"
+        :options="statusTabs"
+        aria-label="按状态筛选"
+        @change="selectStatus"
+      />
 
-    <el-table :data="rows" border stripe>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
-      <el-table-column label="状态" width="90">
-        <template #default="{ row }">
-          <el-tag :type="statusTag(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column v-if="!isMy" prop="creatorName" label="创建人" width="110" />
-      <el-table-column prop="questionCount" label="题目" width="70" align="center" />
-      <el-table-column prop="sheetCount" label="答卷" width="70" align="center" />
-      <el-table-column label="操作" min-width="300">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-          <el-button link type="primary" @click="openQuestions(row)">题目</el-button>
-          <el-button link type="primary" @click="openStat(row)">统计</el-button>
-          <el-button v-if="row.status === 0" link type="success" @click="onPublish(row)">发布</el-button>
-          <el-button v-if="row.status === 1" link type="warning" @click="onClose(row)">关闭</el-button>
-          <el-button v-if="row.status === 2" link type="success" @click="onReopen(row)">重新开放</el-button>
-          <el-button link type="danger" @click="onDelete(row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+      <div class="search-group">
+        <el-input
+          v-model="filters.keyword"
+          placeholder="搜索问卷标题..."
+          :prefix-icon="Search"
+          clearable
+          class="search-input"
+          @keyup.enter="search"
+          @clear="search"
+        />
+        <el-button @click="search">搜索</el-button>
+      </div>
+    </section>
 
-    <el-pagination class="pager" layout="total, sizes, prev, pager, next" :total="total" :page-size="size"
-      :current-page="page" :page-sizes="[10, 20, 50]" @current-change="onPage" @size-change="onSizeChange" />
+    <!-- 表格卡片 -->
+    <section class="table-card page-card">
+      <el-table :data="rows" class="data-table">
+        <el-table-column prop="id" label="ID" width="76">
+          <template #default="{ row }">
+            <span class="mono id-text">#{{ row.id }}</span>
+          </template>
+        </el-table-column>
 
-    <el-dialog v-model="createVisible" title="新建问卷" width="520px">
-      <el-form label-width="52px">
-        <el-form-item label="标题" required>
-          <el-input v-model="createForm.title" :maxlength="SURVEY_TITLE_MAX" show-word-limit
-            placeholder="必填，不超过 100 字（DM-08）" />
+        <el-table-column prop="title" label="问卷标题" min-width="220" show-overflow-tooltip>
+          <template #default="{ row }">
+            <button type="button" class="title-link" @click="openEdit(row)">
+              {{ row.title }}
+            </button>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="状态" width="108">
+          <template #default="{ row }">
+            <span class="status-pill" :class="statusPillClass(row.status)">
+              <span class="dot" />
+              {{ statusText(row.status) }}
+            </span>
+          </template>
+        </el-table-column>
+
+        <el-table-column v-if="!isMy" prop="creatorName" label="创建人" width="120" show-overflow-tooltip />
+
+        <el-table-column label="题目" width="80" align="center">
+          <template #default="{ row }">
+            <span class="num metric-badge">{{ row.questionCount }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="答卷" width="80" align="center">
+          <template #default="{ row }">
+            <span class="num metric-badge">{{ row.sheetCount }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" min-width="290" align="right">
+          <template #default="{ row }">
+            <div class="row-actions">
+              <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="primary" @click="openQuestions(row)">题目</el-button>
+              <el-button link type="primary" @click="openStat(row)">统计</el-button>
+              <span class="action-divider" />
+              <el-button v-if="row.status === 0" link type="success" @click="onPublish(row)">发布</el-button>
+              <el-button v-if="row.status === 1" link type="warning" @click="onClose(row)">关闭</el-button>
+              <el-button v-if="row.status === 2" link type="success" @click="onReopen(row)">重新开放</el-button>
+              <el-button link type="danger" @click="onDelete(row)">删除</el-button>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="table-footer">
+        <el-pagination
+          layout="total, sizes, prev, pager, next"
+          :total="total"
+          :page-size="size"
+          :current-page="page"
+          :page-sizes="[10, 20, 50]"
+          @current-change="onPage"
+          @size-change="onSizeChange"
+        />
+      </div>
+    </section>
+
+    <!-- 新建问卷：由按钮处以苹果气泡形式释放卡片 -->
+    <MorphBubbleModal
+      v-model="createVisible"
+      title="新建问卷"
+      subtitle="填写基础信息创建草稿，随后即可编排题目"
+      width="520px"
+      :origin-rect="createOrigin"
+    >
+      <el-form label-position="top">
+        <el-form-item label="问卷标题" required>
+          <el-input
+            v-model="createForm.title"
+            :maxlength="SURVEY_TITLE_MAX"
+            show-word-limit
+            placeholder="例如：2026 年度产品体验满意度调研"
+          />
         </el-form-item>
-        <el-form-item label="描述">
-          <el-input v-model="createForm.description" type="textarea" :rows="3" :maxlength="SURVEY_DESC_MAX"
-            show-word-limit placeholder="选填，不超过 500 字" />
+        <el-form-item label="问卷简介（选填）">
+          <el-input
+            v-model="createForm.description"
+            type="textarea"
+            :rows="4"
+            :maxlength="SURVEY_DESC_MAX"
+            show-word-limit
+            placeholder="简要介绍本次调研的目的、预计用时或填写须知"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="creating" @click="onCreate">创建草稿</el-button>
+        <el-button type="primary" :loading="creating" @click="onCreate">创建草稿并编辑</el-button>
       </template>
-    </el-dialog>
+    </MorphBubbleModal>
   </div>
 </template>
 
 <style scoped>
-.head {
+.toolbar-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 16px;
 }
 
-.title {
-  margin: 0;
-  font-size: 18px;
+.search-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.sub {
-  margin: 8px 0 12px;
-  color: #909399;
-  font-size: 13px;
+.search-input {
+  width: 240px;
 }
 
-.filters {
-  margin-bottom: 4px;
+.table-card {
+  overflow: hidden;
 }
 
-.pager {
+.id-text {
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+
+.title-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
+.title-link:hover {
+  color: var(--accent);
+}
+
+.metric-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
   justify-content: flex-end;
-  margin-top: 12px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.action-divider {
+  width: 1px;
+  height: 12px;
+  background: var(--border-default);
+  margin: 0 6px;
+}
+
+.table-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background: #fafafa;
+}
+
+@media (max-width: 640px) {
+  .search-group {
+    width: 100%;
+  }
+  .search-input {
+    flex: 1;
+    width: auto;
+  }
 }
 </style>
