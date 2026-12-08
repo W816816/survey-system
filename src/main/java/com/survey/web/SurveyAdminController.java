@@ -12,8 +12,10 @@ import com.survey.model.dto.SurveyFormDTO;
 import com.survey.model.vo.AdminSurveyVO;
 import com.survey.model.vo.PageVO;
 import com.survey.model.vo.QuestionVO;
+import com.survey.model.vo.StatVO;
 import com.survey.service.AdminSurveyService;
 import com.survey.service.QuestionAdminService;
+import com.survey.service.StatService;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -46,10 +48,14 @@ public abstract class SurveyAdminController {
 
     protected final AdminSurveyService surveyService;
     protected final QuestionAdminService questionService;
+    protected final StatService statService;
 
-    protected SurveyAdminController(AdminSurveyService surveyService, QuestionAdminService questionService) {
+    protected SurveyAdminController(AdminSurveyService surveyService,
+                                    QuestionAdminService questionService,
+                                    StatService statService) {
         this.surveyService = surveyService;
         this.questionService = questionService;
+        this.statService = statService;
     }
 
     /** 本 Controller 的数据范围（§4.1）。 */
@@ -115,6 +121,12 @@ public abstract class SurveyAdminController {
     @PostMapping("/surveys/{id}/reopen")
     public ApiResult<AdminSurveyVO> reopen(@PathVariable("id") long id, HttpServletRequest request) {
         return ApiResult.ok(surveyService.reopen(scope(), uid(request), id));
+    }
+
+    /** DM-15 / FR-16：问卷统计（按题汇总选项人数与占比、填空原文，多选分母=答卷数）。 */
+    @GetMapping("/surveys/{id}/stat")
+    public ApiResult<StatVO> stat(@PathVariable("id") long id, HttpServletRequest request) {
+        return ApiResult.ok(statService.surveyStat(scope(), uid(request), id));
     }
 
     /* ---------------- 题目 ---------------- */
