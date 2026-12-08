@@ -127,3 +127,29 @@ export function resetUserPassword(id, password) {
 export function updateUserCanPublish(id, canPublish) {
   return http.put(`/api/admin/users/${q(id)}/can-publish`, { canPublish })
 }
+
+/* ---------------- 答卷查看与导出（FR-13、FR-15；DM-13、DM-14） ---------------- */
+
+/** DM-13：答卷列表，可按问卷与提交日期（含当日）筛选。 */
+export function listSheets(scope, { surveyId, from, to, page = 1, size = 10 } = {}) {
+  const params = new URLSearchParams()
+  if (surveyId !== undefined && surveyId !== null && surveyId !== '') params.set('surveyId', surveyId)
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  params.set('page', page)
+  params.set('size', size)
+  return http.get(`${base(scope)}/sheets?${params.toString()}`)
+}
+
+/** DM-13：答卷详情（按题目/选项 sort_order 还原文案）。 */
+export function adminSheetDetail(scope, id) {
+  return http.get(`${base(scope)}/sheets/${q(id)}`)
+}
+
+/**
+ * DM-14：CSV 下载地址。用浏览器直连下载而不是 fetch——导出是附件，
+ * 后端已按 RFC 5987 给好中文文件名，直连最省事。
+ */
+export function exportCsvUrl(scope, surveyId) {
+  return `${base(scope)}/surveys/${q(surveyId)}/export`
+}

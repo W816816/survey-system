@@ -37,6 +37,9 @@ const routes = [
       { path: 'surveys/:id', name: 'MyAdminSurveyEdit', component: () => import('@/views/admin/SurveyEdit.vue'), meta: { title: '编辑问卷', publisher: true } },
       { path: 'surveys/:id/questions', name: 'MyAdminQuestionEdit', component: () => import('@/views/admin/QuestionEdit.vue'), meta: { title: '题目编辑', publisher: true } },
       { path: 'surveys/:id/stat', name: 'MyAdminStat', component: () => import('@/views/admin/Stat.vue'), meta: { title: '问卷统计', publisher: true } },
+      // 第 5 步：/my-admin 也能看自己问卷的答卷并导出 CSV（§4.1 数据范围）
+      { path: 'sheets', name: 'MyAdminSheets', component: () => import('@/views/admin/SheetList.vue'), meta: { title: '答卷管理', publisher: true } },
+      { path: 'sheets/:id', name: 'MyAdminSheetDetail', component: () => import('@/views/admin/SheetDetail.vue'), meta: { title: '答卷详情', publisher: true } },
     ],
   },
   { path: '/403', name: 'Forbidden', component: () => import('@/views/Error.vue'), meta: { title: '无权限', code: 403 } },

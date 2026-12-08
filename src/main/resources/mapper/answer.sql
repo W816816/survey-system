@@ -59,3 +59,19 @@ SELECT id, question_id, content, sort_order
 FROM question_option
 WHERE question_id IN (:questionIds)
 ORDER BY question_id ASC, sort_order ASC, id ASC
+
+-- @listChosenBySurvey
+-- 导出用：整卷选项答案一次取回（sheet_id, question_id, option_id），避免逐卷查询。
+SELECT d.sheet_id, d.question_id, d.option_id
+FROM answer_detail d
+JOIN answer_sheet a ON a.id = d.sheet_id
+WHERE a.survey_id = :surveyId AND d.option_id IS NOT NULL
+ORDER BY d.sheet_id ASC, d.question_id ASC, d.option_id ASC
+
+-- @listTextBySurvey
+-- 导出用：整卷填空答案一次取回（sheet_id, question_id, text_value）。
+SELECT d.sheet_id, d.question_id, d.text_value
+FROM answer_detail d
+JOIN answer_sheet a ON a.id = d.sheet_id
+WHERE a.survey_id = :surveyId AND d.option_id IS NULL
+ORDER BY d.sheet_id ASC, d.question_id ASC

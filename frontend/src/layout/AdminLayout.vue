@@ -15,7 +15,10 @@ const isMyAdmin = computed(() => route.path.startsWith('/my-admin'))
 const menus = computed(() => {
   if (isMyAdmin.value || !isAdmin()) {
     return session.canPublish || isAdmin()
-      ? [{ path: '/my-admin/surveys', title: '我的问卷' }]
+      ? [
+          { path: '/my-admin/surveys', title: '我的问卷' },
+          { path: '/my-admin/sheets', title: '答卷管理' },
+        ]
       : []
   }
   return [
@@ -28,6 +31,7 @@ const menus = computed(() => {
 
 const activeMenu = computed(() => {
   if (route.path.startsWith('/my-admin/surveys')) return '/my-admin/surveys'
+  if (route.path.startsWith('/my-admin/sheets')) return '/my-admin/sheets'
   if (route.path.startsWith('/admin/surveys')) return '/admin/surveys'
   if (route.path.startsWith('/admin/sheets')) return '/admin/sheets'
   if (route.path.startsWith('/admin/users')) return '/admin/users'
