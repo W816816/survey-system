@@ -1,9 +1,9 @@
 <script setup>
-// 管理员用户管理（FR-17、DM-16、方案 §6.2 / §9 第 7 步）：
-// 支持用户列表分页与筛选、新增用户、启用/禁用、重置密码、授予/收回 can_publish。
-// 全程使用 Element Plus 与 Vue 模板转义（绝不使用 v-html，DM-19）；绝不回显或展示密码（BR-02）。
-import { onMounted, reactive, ref } from 'vue'
+// 管理员用户管理：支持筛选分页、新增用户、启用/禁用、重置密码与发布权限授权
+// 全程使用 Vue 模板转义（绝不使用 v-html），绝不回显密码
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, RefreshLeft, Search } from '@element-plus/icons-vue'
 import {
   createUser,
   listUsers,
@@ -19,7 +19,26 @@ import {
   USERNAME_MAX,
   USERNAME_MIN,
 } from '@/constants'
+import MorphBubbleModal from '@/components/MorphBubbleModal.vue'
+import SlidingTabs from '@/components/SlidingTabs.vue'
 import { session } from '@/stores/session'
+
+const roleFilterTabs = [
+  { label: '全部角色', value: '' },
+  { label: '管理员', value: ROLE_ADMIN },
+  { label: '普通用户', value: ROLE_USER },
+]
+
+const statusFilterTabs = [
+  { label: '全部状态', value: '' },
+  { label: '已启用', value: 1 },
+  { label: '已禁用', value: 0 },
+]
+
+const formRoleTabs = [
+  { label: '普通用户', value: ROLE_USER },
+  { label: '管理员', value: ROLE_ADMIN },
+]
 
 const loading = ref(false)
 const rows = ref([])
@@ -32,12 +51,18 @@ const filters = reactive({
   status: '',
 })
 
-// 防止同一行并发点击开关
 const pendingPublishId = ref(null)
 const pendingStatusId = ref(null)
 
-// 新增用户弹窗
+// 自适应表格最大高度，确保表头吸顶并启用表格内部纵向滚动条
+const tableMaxHeight = ref(480)
+function updateTableMaxHeight() {
+  tableMaxHeight.value = Math.max(340, window.innerHeight - 340)
+}
+
+// 新增用户气泡卡片弹窗
 const createVisible = ref(false)
+const createOrigin = ref(null)
 const creating = ref(false)
 const createFormRef = ref(null)
 const createForm = reactive({
@@ -69,8 +94,9 @@ const createRules = {
   role: [{ required: true, message: '请选择角色', trigger: 'change' }],
 }
 
-// 重置密码弹窗
+// 重置密码气泡卡片弹窗
 const resetVisible = ref(false)
+const resetOrigin = ref(null)
 const resetting = ref(false)
 const resetFormRef = ref(null)
 const resetTarget = ref(null)
@@ -105,6 +131,11 @@ const resetRules = {
 }
 
 const isSelf = (row) => session.uid != null && Number(row.id) === Number(session.uid)
+
+function initials(name) {
+  const s = String(name || '?').trim()
+  return s ? s.slice(0, 1).toUpperCase() : '?'
+}
 
 async function load() {
   loading.value = true
@@ -149,7 +180,15 @@ function onSizeChange(next) {
   load()
 }
 
-function openCreate() {
+function captureOrigin(event) {
+  const el = event?.target?.closest?.('button, a, [role="button"]') || event?.currentTarget
+  if (!el || !el.getBoundingClientRect) return null
+  const r = el.getBoundingClientRect()
+  return { left: r.left, top: r.top, width: r.width, height: r.height }
+}
+
+function openCreate(event) {
+  createOrigin.value = captureOrigin(event)
   createForm.username = ''
   createForm.password = ''
   createForm.role = ROLE_USER
@@ -169,7 +208,7 @@ async function onCreate() {
       role: createForm.role,
       canPublish: createForm.canPublish,
     })
-    ElMessage.success('用户已创建')
+    ElMessage.success('新用户已创建')
     createForm.password = ''
     createVisible.value = false
     page.value = 1
@@ -219,16 +258,17 @@ async function onToggleCanPublish(row, nextVal) {
   try {
     const updated = await updateUserCanPublish(row.id, nextVal)
     row.canPublish = Boolean(updated.canPublish)
-    ElMessage.success(nextVal ? `已授予「${row.username}」发布权` : `已收回「${row.username}」发布权`)
+    ElMessage.success(nextVal ? `已授予「${row.username}」问卷发布权` : `已收回「${row.username}」问卷发布权`)
   } catch (error) {
     row.canPublish = previous
-    ElMessage.error(error.message || '更新发布权失败')
+    ElMessage.error(error.message || '更新发布权限失败')
   } finally {
     pendingPublishId.value = null
   }
 }
 
-function openResetPassword(row) {
+function openResetPassword(row, event) {
+  resetOrigin.value = captureOrigin(event)
   resetTarget.value = row
   resetForm.password = ''
   resetForm.confirmPassword = ''
@@ -254,118 +294,182 @@ async function onResetPassword() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  updateTableMaxHeight()
+  window.addEventListener('resize', updateTableMaxHeight, { passive: true })
+  load()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateTableMaxHeight)
+})
 </script>
 
 <template>
-  <div v-loading="loading">
-    <div class="head">
-      <h2 class="title">用户管理</h2>
-      <el-button type="primary" @click="openCreate">新增用户</el-button>
-    </div>
-    <p class="sub">
-      管理平台账号、启用/禁用状态、重置密码及发布权限（FR-17、DM-16）。授予发布权的普通用户可通过「我的问卷」入口管理自己创建的问卷（§4.1）。
-    </p>
+  <div v-loading="loading" class="users-page">
+    <header class="section-header">
+      <div>
+        <h1 class="section-title">用户管理</h1>
+        <p class="section-subtitle">维护平台账号、启用状态、密码安全与问卷发布授权</p>
+      </div>
+      <el-button type="primary" @click="openCreate($event)">
+        <el-icon style="margin-right: 5px"><Plus /></el-icon>
+        新增用户
+      </el-button>
+    </header>
 
-    <el-form class="filters" inline @submit.prevent="search">
-      <el-form-item label="用户名">
+    <!-- 筛选工具栏（苹果弹簧滑动选中框） -->
+    <section class="toolbar-card page-card">
+      <div class="filter-row">
+        <SlidingTabs
+          v-model="filters.role"
+          :options="roleFilterTabs"
+          aria-label="按角色筛选"
+          @change="search"
+        />
+
+        <SlidingTabs
+          v-model="filters.status"
+          :options="statusFilterTabs"
+          aria-label="按状态筛选"
+          @change="search"
+        />
+
+        <div class="filter-spacer" />
+
         <el-input
           v-model="filters.keyword"
-          placeholder="搜索用户名"
+          placeholder="搜索用户名..."
+          :prefix-icon="Search"
           clearable
-          style="width: 200px"
+          style="width: 210px"
           @keyup.enter="search"
           @clear="search"
         />
-      </el-form-item>
-      <el-form-item label="角色">
-        <el-select v-model="filters.role" placeholder="全部" clearable style="width: 120px" @change="search">
-          <el-option label="全部" value="" />
-          <el-option label="管理员 (ADMIN)" :value="ROLE_ADMIN" />
-          <el-option label="普通用户 (USER)" :value="ROLE_USER" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="状态">
-        <el-select v-model="filters.status" placeholder="全部" clearable style="width: 110px" @change="search">
-          <el-option label="全部" value="" />
-          <el-option label="启用" :value="1" />
-          <el-option label="禁用" :value="0" />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" plain @click="search">查询</el-button>
-        <el-button @click="resetFilters">重置</el-button>
-      </el-form-item>
-    </el-form>
 
-    <el-table :data="rows" border stripe>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="username" label="用户名" min-width="150" show-overflow-tooltip>
-        <template #default="{ row }">
-          <span>{{ row.username }}</span>
-          <el-tag v-if="isSelf(row)" size="small" type="info" effect="plain" class="self-tag">当前</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="角色" width="110" align="center">
-        <template #default="{ row }">
-          <el-tag :type="row.role === ROLE_ADMIN ? 'danger' : 'info'" size="small">
-            {{ row.role === ROLE_ADMIN ? '管理员' : '普通用户' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="发布权 (can_publish)" width="170" align="center">
-        <template #default="{ row }">
-          <el-switch
-            :model-value="row.canPublish"
-            :loading="pendingPublishId === row.id"
-            inline-prompt
-            active-text="可发布"
-            inactive-text="关闭"
-            @change="(val) => onToggleCanPublish(row, val)"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="90" align="center">
-        <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
-            {{ row.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="createTime" label="创建时间" width="170" />
-      <el-table-column label="操作" width="150" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openResetPassword(row)">重置密码</el-button>
-          <el-button
-            link
-            :type="row.status === 1 ? 'danger' : 'success'"
-            :loading="pendingStatusId === row.id"
-            :disabled="row.status === 1 && isSelf(row)"
-            @click="onToggleStatus(row)"
-          >
-            {{ row.status === 1 ? '禁用' : '启用' }}
+        <div class="filter-actions">
+          <el-button @click="search">查询</el-button>
+          <el-button @click="resetFilters">
+            <el-icon style="margin-right: 4px"><RefreshLeft /></el-icon>
+            重置
           </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+        </div>
+      </div>
+    </section>
 
-    <el-pagination
-      class="pager"
-      layout="total, sizes, prev, pager, next"
-      :total="total"
-      :page-size="size"
-      :current-page="page"
-      :page-sizes="[10, 20, 50]"
-      @current-change="onPage"
-      @size-change="onSizeChange"
-    />
+    <!-- 用户列表卡 -->
+    <section class="table-card page-card">
+      <el-table
+        :data="rows"
+        :max-height="tableMaxHeight"
+        scrollbar-always-on
+        class="table admin-data-table"
+      >
+        <el-table-column prop="id" label="ID" min-width="88" align="center" header-align="center">
+          <template #default="{ row }">
+            <span class="mono id-text">#{{ row.id }}</span>
+          </template>
+        </el-table-column>
 
-    <el-dialog v-model="createVisible" title="新增用户" width="460px" destroy-on-close>
+        <el-table-column label="用户" min-width="196" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div class="user-cell">
+              <span class="user-avatar" :class="{ 'is-admin': row.role === ROLE_ADMIN }">
+                {{ initials(row.username) }}
+              </span>
+              <span class="user-name">{{ row.username }}</span>
+              <span v-if="isSelf(row)" class="self-badge">我</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="角色" min-width="124" align="center" header-align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.role === ROLE_ADMIN ? 'primary' : 'info'" size="small">
+              {{ row.role === ROLE_ADMIN ? '管理员' : '普通用户' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="问卷发布权" min-width="128" align="center" header-align="center">
+          <template #default="{ row }">
+            <el-switch
+              class="publish-switch"
+              :model-value="row.canPublish"
+              :loading="pendingPublishId === row.id"
+              inline-prompt
+              :width="52"
+              active-text="on"
+              inactive-text="off"
+              @change="(val) => onToggleCanPublish(row, val)"
+            />
+          </template>
+        </el-table-column>
+
+        <el-table-column label="账号状态" min-width="96" align="center" header-align="center">
+          <template #default="{ row }">
+            <span
+              class="status-light"
+              :class="row.status === 1 ? 'status-light--on' : 'status-light--off'"
+              role="img"
+              :aria-label="row.status === 1 ? '已启用' : '已禁用'"
+            />
+          </template>
+        </el-table-column>
+
+        <el-table-column label="创建时间" min-width="196" align="center" header-align="center">
+          <template #default="{ row }">
+            <span class="mono time-text">{{ row.createTime }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" width="178" align="center" header-align="center">
+          <template #default="{ row }">
+            <div class="table-actions">
+              <el-button link type="primary" class="action-link" @click="openResetPassword(row, $event)">重置密码</el-button>
+              <span class="action-sep" aria-hidden="true" />
+              <el-button
+                link
+                class="action-link"
+                :type="row.status === 1 ? 'danger' : 'success'"
+                :loading="pendingStatusId === row.id"
+                :disabled="row.status === 1 && isSelf(row)"
+                @click="onToggleStatus(row)"
+              >
+                {{ row.status === 1 ? '禁用' : '启用' }}
+              </el-button>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="table-footer">
+        <el-pagination
+          layout="total, sizes, prev, pager, next"
+          :total="total"
+          :page-size="size"
+          :current-page="page"
+          :page-sizes="[10, 20, 50]"
+          @current-change="onPage"
+          @size-change="onSizeChange"
+        />
+      </div>
+    </section>
+
+    <!-- 新增用户：从按钮处释放苹果气泡卡片 -->
+    <MorphBubbleModal
+      v-model="createVisible"
+      title="新增用户"
+      subtitle="创建新的平台成员账号并配置权限"
+      width="460px"
+      :origin-rect="createOrigin"
+      destroy-on-close
+    >
       <el-form
         ref="createFormRef"
         :model="createForm"
         :rules="createRules"
-        label-width="88px"
+        label-position="top"
         autocomplete="off"
         @submit.prevent="onCreate"
       >
@@ -375,10 +479,11 @@ onMounted(load)
             name="new-user-username"
             autocomplete="off"
             :maxlength="USERNAME_MAX"
-            placeholder="3~50 位唯一用户名"
+            placeholder="请输入 3~50 位唯一用户名"
             clearable
           />
         </el-form-item>
+
         <el-form-item label="初始密码" prop="password">
           <el-input
             v-model="createForm.password"
@@ -387,36 +492,53 @@ onMounted(load)
             autocomplete="new-password"
             :maxlength="PASSWORD_MAX"
             show-password
-            :placeholder="`长度 ${PASSWORD_MIN}~${PASSWORD_MAX} 位`"
+            :placeholder="`请输入 ${PASSWORD_MIN}~${PASSWORD_MAX} 位密码`"
           />
         </el-form-item>
-        <el-form-item label="角色" prop="role">
-          <el-radio-group v-model="createForm.role">
-            <el-radio :value="ROLE_USER">普通用户 (USER)</el-radio>
-            <el-radio :value="ROLE_ADMIN">管理员 (ADMIN)</el-radio>
-          </el-radio-group>
+
+        <el-form-item label="账号角色" prop="role">
+          <SlidingTabs
+            v-model="createForm.role"
+            :options="formRoleTabs"
+            aria-label="选择账号角色"
+          />
         </el-form-item>
-        <el-form-item label="发布权">
-          <el-switch v-model="createForm.canPublish" active-text="授予发布权" inactive-text="默认关闭" />
+
+        <el-form-item label="问卷发布权限">
+          <div class="publish-switch-row">
+            <el-switch
+              v-model="createForm.canPublish"
+              class="publish-switch"
+              inline-prompt
+              :width="52"
+              active-text="on"
+              inactive-text="off"
+            />
+            <span class="dialog-tip">开启后允许创建并发布自己的问卷</span>
+          </div>
         </el-form-item>
       </el-form>
+
       <template #footer>
         <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="creating" @click="onCreate">创建</el-button>
+        <el-button type="primary" :loading="creating" @click="onCreate">确认创建</el-button>
       </template>
-    </el-dialog>
+    </MorphBubbleModal>
 
-    <el-dialog
+    <!-- 重置密码：从被点击行按钮释放气泡卡片 -->
+    <MorphBubbleModal
       v-model="resetVisible"
-      :title="`重置密码：${resetTarget ? resetTarget.username : ''}`"
+      :title="`重置密码 · ${resetTarget ? resetTarget.username : ''}`"
+      subtitle="设置新密码后原有会话将要求重新校验"
       width="440px"
+      :origin-rect="resetOrigin"
       destroy-on-close
     >
       <el-form
         ref="resetFormRef"
         :model="resetForm"
         :rules="resetRules"
-        label-width="88px"
+        label-position="top"
         autocomplete="off"
         @submit.prevent="onResetPassword"
       >
@@ -428,10 +550,11 @@ onMounted(load)
             autocomplete="new-password"
             :maxlength="PASSWORD_MAX"
             show-password
-            :placeholder="`长度 ${PASSWORD_MIN}~${PASSWORD_MAX} 位`"
+            :placeholder="`请输入 ${PASSWORD_MIN}~${PASSWORD_MAX} 位新密码`"
           />
         </el-form-item>
-        <el-form-item label="确认密码" prop="confirmPassword">
+
+        <el-form-item label="确认新密码" prop="confirmPassword">
           <el-input
             v-model="resetForm.confirmPassword"
             name="reset-confirm-password"
@@ -443,49 +566,164 @@ onMounted(load)
           />
         </el-form-item>
       </el-form>
-      <p class="dialog-tip">新密码将使用 BCrypt 加密保存，系统不会回显原密码或新密码（BR-02、§4.6）。</p>
+
+      <p class="dialog-tip">新密码将安全加密保存，提交后不会再次回显明文密码。</p>
+
       <template #footer>
         <el-button @click="resetVisible = false">取消</el-button>
         <el-button type="primary" :loading="resetting" @click="onResetPassword">确认重置</el-button>
       </template>
-    </el-dialog>
+    </MorphBubbleModal>
   </div>
 </template>
 
 <style scoped>
-.head {
+.toolbar-card {
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+
+.filter-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.title {
-  margin: 0;
-  font-size: 18px;
+.filter-spacer {
+  flex: 1;
+  min-width: 8px;
 }
 
-.sub {
-  margin: 8px 0 12px;
-  color: #909399;
-  font-size: 13px;
+.filter-actions {
+  display: inline-flex;
+  gap: 8px;
 }
 
-.filters {
-  margin-bottom: 4px;
+.table-card {
+  overflow: hidden;
 }
 
-.self-tag {
-  margin-left: 6px;
+.id-text {
+  font-size: 12.5px;
+  color: var(--text-tertiary);
 }
 
-.pager {
+.user-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.user-avatar.is-admin {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.user-name {
+  font-weight: 550;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.self-badge {
+  padding: 0 6px;
+  height: 18px;
+  line-height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+
+.time-text {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.action-link {
+  padding: 4px 6px;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+.action-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--border-default);
+  flex-shrink: 0;
+}
+
+.table-footer {
+  display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background: #fafafa;
+}
+
+.publish-switch :deep(.el-switch__inner-wrapper) {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.publish-switch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-light {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.status-light--on {
+  background: var(--success);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.22);
+}
+
+.status-light--off {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
 }
 
 .dialog-tip {
   margin: 0;
-  font-size: 12px;
-  color: #909399;
+  font-size: 12.5px;
+  color: var(--text-tertiary);
 }
 </style>

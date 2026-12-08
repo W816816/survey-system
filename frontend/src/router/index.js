@@ -3,14 +3,21 @@ import { ElMessage } from 'element-plus'
 import { isAdmin, isLogged, loadMe, session } from '@/stores/session'
 
 // 路由表按方案 §2.3 页面清单一一对应；每条路由都要同步加进后端 PageController 的转发白名单（§2.1）。
+const FrontLayout = () => import('@/layout/FrontLayout.vue')
 const AdminLayout = () => import('@/layout/AdminLayout.vue')
 
 const routes = [
   { path: '/login', name: 'Login', component: () => import('@/views/Login.vue'), meta: { title: '登录 / 注册' } },
-  { path: '/', name: 'SurveyList', component: () => import('@/views/SurveyList.vue'), meta: { title: '问卷列表' } },
-  { path: '/answer/:id', name: 'Answer', component: () => import('@/views/Answer.vue'), meta: { title: '填写问卷' } },
-  { path: '/result/:sheetId', name: 'Result', component: () => import('@/views/Result.vue'), meta: { title: '提交结果', auth: true } },
-  { path: '/my', name: 'MySheets', component: () => import('@/views/MySheets.vue'), meta: { title: '我的答卷', auth: true } },
+  {
+    path: '/',
+    component: FrontLayout,
+    children: [
+      { path: '', name: 'SurveyList', component: () => import('@/views/SurveyList.vue'), meta: { title: '问卷列表' } },
+      { path: 'answer/:id', name: 'Answer', component: () => import('@/views/Answer.vue'), meta: { title: '填写问卷', showBack: true } },
+      { path: 'result/:sheetId', name: 'Result', component: () => import('@/views/Result.vue'), meta: { title: '提交结果', auth: true, showBack: true } },
+      { path: 'my', name: 'MySheets', component: () => import('@/views/MySheets.vue'), meta: { title: '我的答卷', auth: true } },
+    ],
+  },
   {
     path: '/admin',
     component: AdminLayout,

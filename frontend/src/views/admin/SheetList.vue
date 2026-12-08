@@ -1,9 +1,9 @@
 <script setup>
-// 管理端答卷列表（FR-13、FR-15；DM-13、DM-14）：按问卷与提交日期筛选分页，带提交人与耗时。
-// 导出走浏览器直连（后端已给 RFC 5987 中文文件名）；/my-admin 入口下只能看自己的问卷。
-import { computed, onMounted, reactive, ref } from 'vue'
+// 答卷管理列表：按问卷与提交日期筛选分页，支持一键导出当前问卷的 CSV 数据
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Download, Search } from '@element-plus/icons-vue'
 import { exportCsvUrl, listSheets, listSurveys } from '@/api/admin'
 
 const route = useRoute()
@@ -19,14 +19,22 @@ const size = ref(10)
 const filters = reactive({ surveyId: '', from: '', to: '' })
 const surveys = ref([])
 
-/** §4.8：耗时秒数转「1分36秒」；NULL 显示「—」。 */
+// 自适应表格最大高度，确保长列表表头吸顶并启用表格内部纵向滚动条
+const tableMaxHeight = ref(480)
+function updateTableMaxHeight() {
+  tableMaxHeight.value = Math.max(340, window.innerHeight - 340)
+}
+
 function durationText(seconds) {
-  if (seconds == null) {
-    return '—'
-  }
+  if (seconds == null) return '—'
   const minutes = Math.floor(seconds / 60)
   const rest = seconds % 60
-  return minutes > 0 ? `${minutes}分${rest}秒` : `${rest}秒`
+  return minutes > 0 ? `${minutes} 分 ${rest} 秒` : `${rest} 秒`
+}
+
+function initials(name) {
+  const s = String(name || '?').trim()
+  return s ? s.slice(0, 1).toUpperCase() : '?'
 }
 
 async function loadSurveys() {
@@ -67,16 +75,17 @@ function search() {
   load()
 }
 
-/** 导出当前筛选问卷的全部答卷（日期筛选不含，方案 §4.7 只按问卷导出）。 */
 function exportCsv() {
   if (!filters.surveyId) {
-    ElMessage.warning('请先选择问卷再导出')
+    ElMessage.warning('请先选择要导出的问卷')
     return
   }
   window.location.href = exportCsvUrl(scope.value, filters.surveyId)
 }
 
 onMounted(async () => {
+  updateTableMaxHeight()
+  window.addEventListener('resize', updateTableMaxHeight, { passive: true })
   await loadSurveys()
   const fromQuery = route.query.surveyId
   if (fromQuery) {
@@ -84,106 +93,275 @@ onMounted(async () => {
   }
   await load()
 })
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateTableMaxHeight)
+})
 </script>
 
 <template>
-  <div class="page">
-    <div class="head">
-      <h2 class="title">答卷管理</h2>
-      <el-button type="primary" :disabled="!filters.surveyId" @click="exportCsv">导出 CSV</el-button>
+  <div class="sheets-page">
+    <header class="section-header">
+      <div>
+        <h1 class="section-title">答卷管理</h1>
+        <p class="section-subtitle">检索已回收的答卷记录，支持按问卷一键导出完整 CSV 数据</p>
+      </div>
+      <el-tooltip
+        :disabled="Boolean(filters.surveyId)"
+        content="请先在下方选择一份问卷后再导出"
+        placement="bottom"
+      >
+        <span>
+          <el-button type="primary" :disabled="!filters.surveyId" @click="exportCsv">
+            <el-icon style="margin-right: 5px"><Download /></el-icon>
+            导出 CSV
+          </el-button>
+        </span>
+      </el-tooltip>
+    </header>
+
+    <!-- 筛选工具栏 -->
+    <section class="toolbar-card page-card">
+      <div class="filter-row">
+        <div class="filter-item">
+          <span class="filter-label">所属问卷</span>
+          <el-select
+            v-model="filters.surveyId"
+            placeholder="请选择问卷"
+            clearable
+            filterable
+            style="width: 260px"
+            @change="search"
+          >
+            <el-option v-for="item in surveys" :key="item.id" :label="item.title" :value="String(item.id)" />
+          </el-select>
+        </div>
+
+        <div class="filter-item">
+          <span class="filter-label">提交日期</span>
+          <div class="date-range">
+            <el-date-picker
+              v-model="filters.from"
+              type="date"
+              value-format="YYYY-MM-DD"
+              placeholder="起始日期"
+              style="width: 146px"
+            />
+            <span class="dash">至</span>
+            <el-date-picker
+              v-model="filters.to"
+              type="date"
+              value-format="YYYY-MM-DD"
+              placeholder="截止日期"
+              style="width: 146px"
+            />
+          </div>
+        </div>
+
+        <el-button @click="search">
+          <el-icon style="margin-right: 4px"><Search /></el-icon>
+          查询
+        </el-button>
+      </div>
+    </section>
+
+    <div v-if="scope === 'my' && !filters.surveyId" class="empty-card page-card">
+      <el-empty description="请在上方选择一份你创建的问卷以查看答卷记录" />
     </div>
-    <el-form inline class="filters">
-      <el-form-item label="问卷">
-        <el-select v-model="filters.surveyId" placeholder="选择问卷" clearable style="width: 260px" @change="search">
-          <el-option v-for="item in surveys" :key="item.id" :label="item.title" :value="String(item.id)" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="提交日期">
-        <el-date-picker
-          v-model="filters.from"
-          type="date"
-          value-format="YYYY-MM-DD"
-          placeholder="起始日"
-          style="width: 150px"
-        />
-        <span class="dash">~</span>
-        <el-date-picker
-          v-model="filters.to"
-          type="date"
-          value-format="YYYY-MM-DD"
-          placeholder="截止日"
-          style="width: 150px"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button @click="search">查询</el-button>
-      </el-form-item>
-    </el-form>
-    <el-empty v-if="scope === 'my' && !filters.surveyId" description="请先选择问卷（我的问卷入口只能按卷查看）" />
-    <template v-else>
-      <el-table v-loading="loading" :data="rows" class="table">
-        <el-table-column prop="sheetId" label="答卷ID" width="100" />
-        <el-table-column prop="surveyTitle" label="问卷" />
-        <el-table-column prop="submitterName" label="提交人" width="140" />
-        <el-table-column prop="submitTime" label="提交时间" width="180" />
-        <el-table-column label="耗时" width="110">
-          <template #default="{ row }">{{ durationText(row.durationSec) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="100">
+
+    <section v-else class="table-card page-card">
+      <el-table
+        v-loading="loading"
+        :data="rows"
+        :max-height="tableMaxHeight"
+        scrollbar-always-on
+        class="table admin-data-table"
+      >
+        <el-table-column prop="sheetId" label="答卷编号" min-width="118" align="center" header-align="center">
           <template #default="{ row }">
-            <el-button
-              link
-              type="primary"
-              @click="router.push(`/${scope === 'my' ? 'my-admin' : 'admin'}/sheets/${row.sheetId}`)"
-            >查看</el-button>
+            <span class="mono id-text">#{{ row.sheetId }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="surveyTitle" label="所属问卷" min-width="240" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="survey-name">{{ row.surveyTitle }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="提交人" min-width="168" align="center" header-align="center" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div class="submitter">
+              <span class="submitter-avatar">{{ initials(row.submitterName) }}</span>
+              <span class="submitter-name">{{ row.submitterName }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="提交时间" min-width="196" align="center" header-align="center">
+          <template #default="{ row }">
+            <span class="mono time-text">{{ row.submitTime }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="作答耗时" min-width="132" align="center" header-align="center">
+          <template #default="{ row }">
+            <span class="duration-chip num">{{ durationText(row.durationSec) }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" width="128" align="center" header-align="center">
+          <template #default="{ row }">
+            <div class="table-actions">
+              <el-button
+                link
+                type="primary"
+                class="action-link"
+                @click="router.push(`/${scope === 'my' ? 'my-admin' : 'admin'}/sheets/${row.sheetId}`)"
+              >
+                查看详情
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        v-model:current-page="page"
-        v-model:page-size="size"
-        :total="total"
-        :page-sizes="[10, 20, 50]"
-        layout="total, sizes, prev, pager, next"
-        class="pager"
-        @current-change="load"
-        @size-change="search"
-      />
-    </template>
+
+      <div class="table-footer">
+        <el-pagination
+          v-model:current-page="page"
+          v-model:page-size="size"
+          :total="total"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
+          @current-change="load"
+          @size-change="search"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.page {
-  padding: 8px;
+.toolbar-card {
+  padding: 14px 18px;
+  margin-bottom: 16px;
 }
 
-.head {
+.filter-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
-.title {
-  margin: 0 0 12px;
-  font-size: 20px;
+.filter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.filters {
-  margin-bottom: 8px;
+.filter-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.date-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .dash {
-  margin: 0 8px;
-  color: #909399;
+  font-size: 12.5px;
+  color: var(--text-muted);
 }
 
-.table {
-  width: 100%;
+.empty-card {
+  padding: 48px 20px;
 }
 
-.pager {
-  margin-top: 12px;
+.table-card {
+  overflow: hidden;
+}
+
+.id-text {
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+
+.survey-name {
+  font-weight: 550;
+  color: var(--text-primary);
+}
+
+.submitter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.submitter-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.submitter-name {
+  font-size: 13.5px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-text {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.duration-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.action-link {
+  padding: 4px 6px;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+.table-footer {
+  display: flex;
   justify-content: flex-end;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background: #fafafa;
 }
 </style>

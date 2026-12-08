@@ -1,26 +1,262 @@
-/* 全局基础样式（在线问卷平台）
-   原「网上衣橱」演示页样式已按方案 §2.5 删除，组件样式一律写在各自 SFC 的 scoped style 中。 */
+/* 全局基础样式与公共原子类 — 在线问卷平台 */
+@import './tokens.css';
+
 html,
 body,
 #app {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
   padding: 0;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-body {
-  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', Arial, sans-serif;
-  font-size: 14px;
-  color: #303133;
-  background-color: #f5f7fa;
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-/* 页面卡片：列表/表单页共用 */
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+}
+
+/* 等宽数字，对齐计数、百分比与时间 */
+.num,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 优雅的细滚动条 */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.14);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.26);
+}
+
+/* 键盘焦点环（无障碍友好） */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 页面卡片容器 */
 .page-card {
-  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+/* 前台通用骨架背景（带极其轻柔的顶部径向氛围光） */
+.front-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(920px 360px at 50% -120px, rgba(79, 70, 229, 0.065), transparent 70%),
+    var(--bg-canvas);
+}
+
+/* 状态圆点徽章（Linear / Dub 风格） */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-pill--success {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+.status-pill--success .dot {
+  background: var(--success);
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.18);
+}
+
+.status-pill--warning {
+  background: var(--warning-soft);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+.status-pill--warning .dot {
+  background: var(--warning);
+}
+
+.status-pill--info {
+  background: var(--info-soft);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+.status-pill--info .dot {
+  background: #94a3b8;
+}
+
+.status-pill--accent {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+.status-pill--accent .dot {
+  background: var(--accent);
+}
+
+.status-pill--danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+.status-pill--danger .dot {
+  background: var(--danger);
+}
+
+/* 页面标题头部通用模式 */
+.section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.section-subtitle {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--text-tertiary);
+}
+
+/* 路由与入场微动画（退场干脆 100ms，入场丝滑 190ms） */
+.page-fade-enter-active {
+  transition: opacity 190ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.page-fade-leave-active {
+  transition: opacity 100ms ease-out;
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+}
+
+/* 前台主内容区局部切换（顶栏静止，下方纯柔缓淡入淡出，无垂直跳动） */
+.front-view-fade-enter-active {
+  transition: opacity 200ms var(--ease-out);
+}
+
+.front-view-fade-leave-active {
+  transition: opacity 110ms ease-out;
+}
+
+.front-view-fade-enter-from,
+.front-view-fade-leave-to {
+  opacity: 0;
+}
+
+/* 文本 / 提示条轻量切换过渡 */
+.swap-fade-enter-active {
+  transition: opacity 160ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+.swap-fade-leave-active {
+  transition: opacity 90ms ease-out, transform 90ms ease-out;
+}
+
+.swap-fade-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.swap-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+
+/* 遮罩淡入淡出 */
+.backdrop-fade-enter-active,
+.backdrop-fade-leave-active {
+  transition: opacity 220ms var(--ease-out);
+}
+
+.backdrop-fade-enter-from,
+.backdrop-fade-leave-to {
+  opacity: 0;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in {
+  animation: fadeSlideUp 280ms var(--ease-out) both;
+}
+
+/* 仅在显式开启静默模式时关闭动画，避免 Windows 关闭系统视觉效果导致浏览器误杀主动交互动效 */
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
