@@ -8,7 +8,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { surveyDetail } from '@/api/survey'
+import { submitAnswers, surveyDetail } from '@/api/survey'
 import FrontBar from '@/components/FrontBar.vue'
 import { isLogged } from '@/stores/session'
 import { optionLabel, Q_TYPE_LABEL, Q_TYPE_MULTI, Q_TYPE_SINGLE, Q_TYPE_TEXT, TEXT_ANSWER_MAX } from '@/constants'
@@ -18,8 +18,11 @@ const router = useRouter()
 const loading = ref(false)
 const detail = ref(null)
 const submitTip = ref('')
+const submitting = ref(false)
 // answers[questionId]：单选/填空存标量，多选存数组（与第 4 步 SubmitAnswerDTO 同形）
 const answers = reactive({})
+// 作答开始时间：提交时按 §4.8 口径算 durationSec（0~86400 之外后端存 NULL，不挡提交）
+let startedAt = 0
 
 const surveyId = computed(() => route.params.id)
 
@@ -36,6 +39,7 @@ async function load() {
     for (const question of data.questions || []) {
       answers[question.id] = question.type === Q_TYPE_MULTI ? [] : ''
     }
+    startedAt = Date.now()
   } catch (error) {
     ElMessage.error(error.message || '加载问卷失败')
     detail.value = null
@@ -82,7 +86,17 @@ function requireLoginToAnswer() {
   router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
 
-// 提交属 §9 第 4 步（DM-04/05/06）。本步先做前端预校验，把「必填/多选超限」挡在提交前。
+/** 滚动定位到指定题目（DM-04「按 questionId 定位首错」）。 */
+function scrollToQuestion(questionId) {
+  const target = document.querySelector(`[data-question-id="${questionId}"]`)
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    target.classList.add('q-error')
+    setTimeout(() => target.classList.remove('q-error'), 1600)
+  }
+}
+
+// 前端预校验只做体验层（必填/多选超限），服务端仍全量校验（DM-04）。
 function precheck() {
   const questions = detail.value?.questions || []
   for (let index = 0; index < questions.length; index += 1) {
@@ -90,24 +104,70 @@ function precheck() {
     const value = answers[question.id]
     const empty = question.type === Q_TYPE_MULTI ? !value || value.length === 0 : !String(value || '').trim()
     if (question.required && empty) {
-      return `第 ${index + 1} 题必答（BR-07）`
+      return { message: `第 ${index + 1} 题必答（BR-07）`, questionId: question.id }
     }
     if (question.type === Q_TYPE_MULTI && question.maxChoice > 0 && value && value.length > question.maxChoice) {
-      return `第 ${index + 1} 题最多选 ${question.maxChoice} 项（BR-08）`
+      return { message: `第 ${index + 1} 题最多选 ${question.maxChoice} 项（BR-08）`, questionId: question.id }
     }
   }
-  return ''
+  return null
 }
 
-function onSubmit() {
+/** 组装提交体：多选题带 optionIds，单选题带单元素 optionIds，填空题带 textValue。 */
+function buildPayload() {
+  const questions = detail.value?.questions || []
+  return {
+    answers: questions.map((question) => {
+      const value = answers[question.id]
+      if (question.type === Q_TYPE_TEXT) {
+        return { questionId: question.id, textValue: String(value || '').trim() }
+      }
+      if (question.type === Q_TYPE_MULTI) {
+        return { questionId: question.id, optionIds: [...(value || [])] }
+      }
+      return { questionId: question.id, optionIds: value == null || value === '' ? [] : [value] }
+    }),
+    durationSec: startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : null,
+  }
+}
+
+async function onSubmit() {
   const problem = precheck()
   if (problem) {
-    submitTip.value = problem
-    ElMessage.warning(problem)
+    submitTip.value = problem.message
+    ElMessage.warning(problem.message)
+    scrollToQuestion(problem.questionId)
     return
   }
   submitTip.value = ''
-  ElMessage.info('提交接口在 §9 第 4 步接入（DM-04/05/06），本步只做题目渲染与前端预校验')
+  submitting.value = true
+  try {
+    const result = await submitAnswers(surveyId.value, buildPayload())
+    ElMessage.success('提交成功')
+    await router.replace(`/result/${result.sheetId}`)
+  } catch (error) {
+    // 40901：已提交过（DM-05）——直接回看原答卷，不去猜 sheetId
+    if (error && error.code === 40901) {
+      ElMessage.warning('你已提交过本问卷，正在打开结果')
+      try {
+        const data = await surveyDetail(surveyId.value)
+        if (data.submitted && data.sheetId) {
+          await router.replace(`/result/${data.sheetId}`)
+          return
+        }
+      } catch (ignored) {
+        // 回看失败时保留在当前页
+      }
+    }
+    // 40001：服务端校验失败，data 为出错题的 questionId，滚动定位（DM-04）
+    if (error && error.code === 40001 && error.data) {
+      scrollToQuestion(error.data)
+    }
+    submitTip.value = error?.message || '提交失败，请稍后重试'
+    ElMessage.error(submitTip.value)
+  } finally {
+    submitting.value = false
+  }
 }
 
 onMounted(load)
@@ -124,7 +184,13 @@ onMounted(load)
         <h2 class="title">{{ detail.survey.title }}</h2>
         <p v-if="detail.survey.description" class="desc">{{ detail.survey.description }}</p>
         <p class="meta">共 {{ detail.questions.length }} 题 · 带 * 为必答（BR-07）</p>
-        <el-card v-for="(question, index) in detail.questions" :key="question.id" class="q" shadow="never">
+        <el-card
+          v-for="(question, index) in detail.questions"
+          :key="question.id"
+          class="q"
+          shadow="never"
+          :data-question-id="question.id"
+        >
           <div class="q-title">
             <span v-if="question.required" class="star">*</span>
             <span class="no">{{ index + 1 }}.</span>
@@ -161,7 +227,7 @@ onMounted(load)
         <div class="actions">
           <el-button v-if="!isLogged()" type="primary" @click="requireLoginToAnswer">登录后作答</el-button>
           <template v-else>
-            <el-button type="primary" @click="onSubmit">提交答卷</el-button>
+            <el-button type="primary" :loading="submitting" @click="onSubmit">提交答卷</el-button>
             <span class="tip">{{ submitTip || '提交前会做必填与多选超限预校验；服务端仍全量校验（DM-04）' }}</span>
           </template>
         </div>
@@ -227,6 +293,11 @@ onMounted(load)
 .tip {
   color: #909399;
   font-size: 12px;
+}
+
+.q-error {
+  box-shadow: 0 0 0 2px #f56c6c inset;
+  transition: box-shadow 0.3s ease;
 }
 
 :deep(.el-radio),

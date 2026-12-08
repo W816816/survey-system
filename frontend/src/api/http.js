@@ -3,10 +3,12 @@
 import { API_PREFIX } from '@/constants'
 
 export class ApiError extends Error {
-  constructor(code, msg, httpStatus) {
+  constructor(code, msg, httpStatus, data) {
     super(msg || '请求失败')
     this.code = code
     this.httpStatus = httpStatus
+    // DM-04：校验失败的 data 是出错题的 questionId，页面据此滚动定位
+    this.data = data
   }
 }
 
@@ -57,7 +59,7 @@ async function request(method, url, body, { silent401 = false } = {}) {
     throw new ApiError(50000, '响应格式错误', response.status)
   }
   if (payload.code !== 0) {
-    throw new ApiError(payload.code, payload.msg, response.status)
+    throw new ApiError(payload.code, payload.msg, response.status, payload.data)
   }
   return payload.data
 }
