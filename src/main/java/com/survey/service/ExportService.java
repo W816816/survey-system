@@ -9,7 +9,8 @@ import com.survey.model.do_.QuestionOption;
 import com.survey.model.vo.AdminSheetVO;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -109,7 +110,9 @@ public class ExportService {
             }
             csv.append(CsvUtil.row(cells.toArray(new String[0])));
         }
-        return new Export("答卷_" + title + "_" + LocalDateTime.now().format(FILE_TIME) + ".csv",
+        // 文件名时间用项目统一时区 Asia/Shanghai（§4.7；主机时区是 UTC+9，不能取系统默认）
+        return new Export("答卷_" + title + "_"
+                + ZonedDateTime.now(ZoneId.of(Constants.APP_TIME_ZONE)).format(FILE_TIME) + ".csv",
                 csv.toString());
     }
 
