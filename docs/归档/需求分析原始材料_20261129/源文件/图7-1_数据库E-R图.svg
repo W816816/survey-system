@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="790" viewBox="0 0 1200 790" font-family='"Microsoft YaHei", "Segoe UI", sans-serif'>
+<rect width="1200" height="790" fill="#FFFFFF"/>
+<path d="M270 173.0 L500 173.0" fill="none" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="280" y="164.0" width="16" height="18" fill="#FFFFFF"/>
+<text x="288" y="173.0" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="474" y="164.0" width="16" height="18" fill="#FFFFFF"/>
+<text x="482" y="173.0" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">N</text>
+<path d="M625 206 L625 280" fill="none" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="617" y="213" width="16" height="18" fill="#FFFFFF"/>
+<text x="625" y="222" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="617" y="255" width="16" height="18" fill="#FFFFFF"/>
+<text x="625" y="264" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">N</text>
+<path d="M750 325.0 L900 325.0" fill="none" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="760" y="316.0" width="16" height="18" fill="#FFFFFF"/>
+<text x="768" y="325.0" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="874" y="316.0" width="16" height="18" fill="#FFFFFF"/>
+<text x="882" y="325.0" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">N</text>
+<path d="M155 238 L155 440" fill="none" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="147" y="247" width="16" height="18" fill="#FFFFFF"/>
+<text x="155" y="256" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="147" y="413" width="16" height="18" fill="#FFFFFF"/>
+<text x="155" y="422" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">N</text>
+<path d="M500 195 L350 195 L350 507.0 L270 507.0" fill="none" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="474" y="186" width="16" height="18" fill="#FFFFFF"/>
+<text x="482" y="195" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="280" y="498.0" width="16" height="18" fill="#FFFFFF"/>
+<text x="288" y="507.0" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">N</text>
+<path d="M270 540 L400 540 L400 647.0 L500 647.0" fill="none" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="280" y="531" width="16" height="18" fill="#FFFFFF"/>
+<text x="288" y="540" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="474" y="638.0" width="16" height="18" fill="#FFFFFF"/>
+<text x="482" y="647.0" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">N</text>
+<path d="M625 446 L625 580" fill="none" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="617" y="453" width="16" height="18" fill="#FFFFFF"/>
+<text x="625" y="462" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="617" y="555" width="16" height="18" fill="#FFFFFF"/>
+<text x="625" y="564" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">N</text>
+<path d="M1025 402 L1025 691.0 L770 691.0" fill="none" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<rect x="1017" y="411" width="16" height="18" fill="#FFFFFF"/>
+<text x="1025" y="420" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="780" y="682.0" width="16" height="18" fill="#FFFFFF"/>
+<text x="788" y="691.0" font-size="11.5" fill="#534AB7" text-anchor="middle" dominant-baseline="central">N</text>
+<rect x="40" y="50" width="230" height="188" rx="8" fill="#FFFFFF" stroke="#AFA9EC" stroke-width="1"/>
+<path d="M48 50 h214 a8 8 0 0 1 8 8 v26 h-230 v-26 a8 8 0 0 1 8 -8 z" fill="#534AB7"/>
+<text x="54" y="67" font-size="13" font-weight="500" fill="#FFFFFF" dominant-baseline="central">系统用户表</text>
+<text x="256" y="67" font-size="11" fill="#FFFFFF" opacity="0.75" text-anchor="end" dominant-baseline="central">sys_user</text>
+<rect x="52" y="88.0" width="22" height="14" rx="3" fill="none" stroke="#A32D2D" stroke-width="0.8"/>
+<text x="63" y="95.0" font-size="9.5" fill="#A32D2D" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="80" y="95.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">id</text>
+<text x="258" y="95.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="41" y1="106" x2="269" y2="106" stroke="#AFA9EC" stroke-width="0.4"/>
+<rect x="52" y="110.0" width="22" height="14" rx="3" fill="none" stroke="#854F0B" stroke-width="0.8"/>
+<text x="63" y="117.0" font-size="9.5" fill="#854F0B" text-anchor="middle" dominant-baseline="central">UK</text>
+<text x="80" y="117.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">username</text>
+<text x="258" y="117.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">varchar(50)</text>
+<line x1="41" y1="128" x2="269" y2="128" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="52" y="139.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">password</text>
+<text x="258" y="139.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">varchar(100)</text>
+<line x1="41" y1="150" x2="269" y2="150" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="52" y="161.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">role</text>
+<text x="258" y="161.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">varchar(20)</text>
+<line x1="41" y1="172" x2="269" y2="172" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="52" y="183.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">can_publish</text>
+<text x="258" y="183.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">tinyint</text>
+<line x1="41" y1="194" x2="269" y2="194" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="52" y="205.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">status</text>
+<text x="258" y="205.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">tinyint</text>
+<line x1="41" y1="216" x2="269" y2="216" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="52" y="227.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">create_time</text>
+<text x="258" y="227.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">datetime</text>
+<rect x="500" y="40" width="250" height="166" rx="8" fill="#FFFFFF" stroke="#AFA9EC" stroke-width="1"/>
+<path d="M508 40 h234 a8 8 0 0 1 8 8 v26 h-250 v-26 a8 8 0 0 1 8 -8 z" fill="#534AB7"/>
+<text x="514" y="57" font-size="13" font-weight="500" fill="#FFFFFF" dominant-baseline="central">问卷表</text>
+<text x="736" y="57" font-size="11" fill="#FFFFFF" opacity="0.75" text-anchor="end" dominant-baseline="central">survey</text>
+<rect x="512" y="78.0" width="22" height="14" rx="3" fill="none" stroke="#A32D2D" stroke-width="0.8"/>
+<text x="523" y="85.0" font-size="9.5" fill="#A32D2D" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="540" y="85.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">id</text>
+<text x="738" y="85.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="501" y1="96" x2="749" y2="96" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="512" y="107.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">title</text>
+<text x="738" y="107.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">varchar(100)</text>
+<line x1="501" y1="118" x2="749" y2="118" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="512" y="129.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">description</text>
+<text x="738" y="129.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">varchar(500)</text>
+<line x1="501" y1="140" x2="749" y2="140" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="512" y="151.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">status</text>
+<text x="738" y="151.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">tinyint</text>
+<line x1="501" y1="162" x2="749" y2="162" stroke="#AFA9EC" stroke-width="0.4"/>
+<rect x="512" y="166.0" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="523" y="173.0" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="540" y="173.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">creator_id</text>
+<text x="738" y="173.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="501" y1="184" x2="749" y2="184" stroke="#AFA9EC" stroke-width="0.4"/>
+<text x="512" y="195.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">create_time</text>
+<text x="738" y="195.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">datetime</text>
+<rect x="500" y="280" width="250" height="166" rx="8" fill="#FFFFFF" stroke="#5DCAA5" stroke-width="1"/>
+<path d="M508 280 h234 a8 8 0 0 1 8 8 v26 h-250 v-26 a8 8 0 0 1 8 -8 z" fill="#1D9E75"/>
+<text x="514" y="297" font-size="13" font-weight="500" fill="#FFFFFF" dominant-baseline="central">题目表</text>
+<text x="736" y="297" font-size="11" fill="#FFFFFF" opacity="0.75" text-anchor="end" dominant-baseline="central">question</text>
+<rect x="512" y="318.0" width="22" height="14" rx="3" fill="none" stroke="#A32D2D" stroke-width="0.8"/>
+<text x="523" y="325.0" font-size="9.5" fill="#A32D2D" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="540" y="325.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">id</text>
+<text x="738" y="325.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="501" y1="336" x2="749" y2="336" stroke="#5DCAA5" stroke-width="0.4"/>
+<rect x="512" y="340.0" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="523" y="347.0" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="540" y="347.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">survey_id</text>
+<text x="738" y="347.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="501" y1="358" x2="749" y2="358" stroke="#5DCAA5" stroke-width="0.4"/>
+<text x="512" y="369.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">type</text>
+<text x="738" y="369.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">tinyint</text>
+<line x1="501" y1="380" x2="749" y2="380" stroke="#5DCAA5" stroke-width="0.4"/>
+<text x="512" y="391.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">title</text>
+<text x="738" y="391.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">varchar(200)</text>
+<line x1="501" y1="402" x2="749" y2="402" stroke="#5DCAA5" stroke-width="0.4"/>
+<text x="512" y="413.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">is_required</text>
+<text x="738" y="413.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">tinyint</text>
+<line x1="501" y1="424" x2="749" y2="424" stroke="#5DCAA5" stroke-width="0.4"/>
+<text x="512" y="435.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">sort_order</text>
+<text x="738" y="435.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<rect x="900" y="280" width="250" height="122" rx="8" fill="#FFFFFF" stroke="#5DCAA5" stroke-width="1"/>
+<path d="M908 280 h234 a8 8 0 0 1 8 8 v26 h-250 v-26 a8 8 0 0 1 8 -8 z" fill="#1D9E75"/>
+<text x="914" y="297" font-size="13" font-weight="500" fill="#FFFFFF" dominant-baseline="central">选项表</text>
+<text x="1136" y="297" font-size="11" fill="#FFFFFF" opacity="0.75" text-anchor="end" dominant-baseline="central">question_option</text>
+<rect x="912" y="318.0" width="22" height="14" rx="3" fill="none" stroke="#A32D2D" stroke-width="0.8"/>
+<text x="923" y="325.0" font-size="9.5" fill="#A32D2D" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="940" y="325.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">id</text>
+<text x="1138" y="325.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="901" y1="336" x2="1149" y2="336" stroke="#5DCAA5" stroke-width="0.4"/>
+<rect x="912" y="340.0" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="923" y="347.0" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="940" y="347.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">question_id</text>
+<text x="1138" y="347.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="901" y1="358" x2="1149" y2="358" stroke="#5DCAA5" stroke-width="0.4"/>
+<text x="912" y="369.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">content</text>
+<text x="1138" y="369.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">varchar(200)</text>
+<line x1="901" y1="380" x2="1149" y2="380" stroke="#5DCAA5" stroke-width="0.4"/>
+<text x="912" y="391.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">sort_order</text>
+<text x="1138" y="391.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<rect x="40" y="440" width="230" height="122" rx="8" fill="#FFFFFF" stroke="#EF9F27" stroke-width="1"/>
+<path d="M48 440 h214 a8 8 0 0 1 8 8 v26 h-230 v-26 a8 8 0 0 1 8 -8 z" fill="#BA7517"/>
+<text x="54" y="457" font-size="13" font-weight="500" fill="#FFFFFF" dominant-baseline="central">答卷表</text>
+<text x="256" y="457" font-size="11" fill="#FFFFFF" opacity="0.75" text-anchor="end" dominant-baseline="central">answer_sheet</text>
+<rect x="52" y="478.0" width="22" height="14" rx="3" fill="none" stroke="#A32D2D" stroke-width="0.8"/>
+<text x="63" y="485.0" font-size="9.5" fill="#A32D2D" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="80" y="485.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">id</text>
+<text x="258" y="485.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="41" y1="496" x2="269" y2="496" stroke="#EF9F27" stroke-width="0.4"/>
+<rect x="52" y="500.0" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="63" y="507.0" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="80" y="507.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">survey_id</text>
+<text x="258" y="507.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="41" y1="518" x2="269" y2="518" stroke="#EF9F27" stroke-width="0.4"/>
+<rect x="52" y="522.0" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="63" y="529.0" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="80" y="529.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">user_id</text>
+<text x="258" y="529.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="41" y1="540" x2="269" y2="540" stroke="#EF9F27" stroke-width="0.4"/>
+<text x="52" y="551.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">submit_time</text>
+<text x="258" y="551.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">datetime</text>
+<rect x="500" y="580" width="270" height="144" rx="8" fill="#FFFFFF" stroke="#EF9F27" stroke-width="1"/>
+<path d="M508 580 h254 a8 8 0 0 1 8 8 v26 h-270 v-26 a8 8 0 0 1 8 -8 z" fill="#BA7517"/>
+<text x="514" y="597" font-size="13" font-weight="500" fill="#FFFFFF" dominant-baseline="central">作答明细表</text>
+<text x="756" y="597" font-size="11" fill="#FFFFFF" opacity="0.75" text-anchor="end" dominant-baseline="central">answer_detail</text>
+<rect x="512" y="618.0" width="22" height="14" rx="3" fill="none" stroke="#A32D2D" stroke-width="0.8"/>
+<text x="523" y="625.0" font-size="9.5" fill="#A32D2D" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="540" y="625.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">id</text>
+<text x="758" y="625.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="501" y1="636" x2="769" y2="636" stroke="#EF9F27" stroke-width="0.4"/>
+<rect x="512" y="640.0" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="523" y="647.0" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="540" y="647.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">sheet_id</text>
+<text x="758" y="647.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="501" y1="658" x2="769" y2="658" stroke="#EF9F27" stroke-width="0.4"/>
+<rect x="512" y="662.0" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="523" y="669.0" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="540" y="669.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">question_id</text>
+<text x="758" y="669.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="501" y1="680" x2="769" y2="680" stroke="#EF9F27" stroke-width="0.4"/>
+<rect x="512" y="684.0" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="523" y="691.0" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="540" y="691.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">option_id</text>
+<text x="758" y="691.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">int</text>
+<line x1="501" y1="702" x2="769" y2="702" stroke="#EF9F27" stroke-width="0.4"/>
+<text x="512" y="713.0" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">text_value</text>
+<text x="758" y="713.0" font-size="10.5" fill="#888780" text-anchor="end" dominant-baseline="central">varchar(1000)</text>
+<text x="44" y="582" font-size="10.5" fill="#993C1D" dominant-baseline="central">注：UNIQUE(user_id, survey_id)</text>
+<text x="44" y="600" font-size="10.5" fill="#993C1D" dominant-baseline="central">同一用户对同一问卷只能提交一次</text>
+<path d="M44 614 h210" stroke="#F0997B" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="44" y="632" font-size="10.5" fill="#993C1D" dominant-baseline="central">明细表 option_id / text_value 互斥：</text>
+<text x="44" y="650" font-size="10.5" fill="#993C1D" dominant-baseline="central">选择题填 option_id，填空题填 text_value</text>
+<text x="44" y="676" font-size="10" fill="#8A8780" dominant-baseline="central">注：物理实现另含 is_deleted / update_time /</text>
+<text x="44" y="694" font-size="10" fill="#8A8780" dominant-baseline="central">max_choice / duration_sec，详见物理结构图</text>
+<line x1="40" y1="728" x2="1160" y2="728" stroke="#E6E4DC" stroke-width="1"/>
+<text x="40" y="750" font-size="11" fill="#5F5E5A" dominant-baseline="central">图例：</text>
+<rect x="86" y="743" width="22" height="14" rx="3" fill="none" stroke="#A32D2D" stroke-width="0.8"/>
+<text x="97" y="750" font-size="9.5" fill="#A32D2D" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="114" y="750" font-size="11" fill="#5F5E5A" dominant-baseline="central">主键</text>
+<rect x="156" y="743" width="22" height="14" rx="3" fill="none" stroke="#185FA5" stroke-width="0.8"/>
+<text x="167" y="750" font-size="9.5" fill="#185FA5" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="184" y="750" font-size="11" fill="#5F5E5A" dominant-baseline="central">外键</text>
+<rect x="226" y="743" width="22" height="14" rx="3" fill="none" stroke="#854F0B" stroke-width="0.8"/>
+<text x="237" y="750" font-size="9.5" fill="#854F0B" text-anchor="middle" dominant-baseline="central">UK</text>
+<text x="254" y="750" font-size="11" fill="#5F5E5A" dominant-baseline="central">唯一约束</text>
+<text x="330" y="750" font-size="11" fill="#5F5E5A" dominant-baseline="central">1 —— N 一对多联系，连线上的数字表示参与基数；虚线段表示可为空的弱引用（填空题无选项）</text>
+</svg>

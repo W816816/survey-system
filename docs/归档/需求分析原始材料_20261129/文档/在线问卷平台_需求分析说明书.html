@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>在线问卷平台 需求分析说明书</title>
+<style>
+  @page { size: A4; margin: 2.2cm 2.2cm; }
+  body { font-family: "宋体", "Songti SC", serif; font-size: 12pt; line-height: 1.75; color: #1f1f1f; }
+  h1 { font-family: "微软雅黑", "Microsoft YaHei", sans-serif; font-size: 22pt; text-align: center; margin: 0 0 6pt 0; letter-spacing: 1px; }
+  h2 { font-family: "微软雅黑", "Microsoft YaHei", sans-serif; font-size: 15pt; margin: 22pt 0 8pt; padding-left: 8pt; border-left: 4pt solid #534AB7; }
+  h3 { font-family: "微软雅黑", "Microsoft YaHei", sans-serif; font-size: 12.5pt; margin: 14pt 0 6pt; color: #2f2b66; }
+  p { margin: 6pt 0; text-align: justify; text-indent: 2em; }
+  p.noindent { text-indent: 0; }
+  .cover { text-align: center; margin: 90pt 0 60pt; }
+  .cover .sub { font-family: "微软雅黑", sans-serif; font-size: 14pt; color: #534AB7; margin-top: 8pt; }
+  .cover .meta { font-size: 11pt; color: #555; margin-top: 140pt; line-height: 2.1; }
+  table { border-collapse: collapse; width: 100%; margin: 8pt 0 10pt; font-size: 9.5pt; font-family: "微软雅黑", sans-serif; }
+  th { background: #EFEEFB; border: 0.5pt solid #A9A2E0; padding: 5pt 6pt; text-align: left; font-weight: 600; color: #2f2b66; }
+  td { border: 0.5pt solid #C8C4E8; padding: 4.5pt 6pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #FAFAFE; }
+  .fig { text-align: center; margin: 10pt 0 4pt; }
+  .fig img { max-width: 100%; }
+  .cap { text-align: center; font-size: 9.5pt; color: #555; font-family: "微软雅黑", sans-serif; margin: 2pt 0 14pt; text-indent: 0; }
+  .note { background: #FDF6EC; border-left: 3pt solid #BA7517; padding: 6pt 10pt; font-size: 10pt; margin: 8pt 0; }
+  ul, ol { margin: 6pt 0 6pt 0; padding-left: 22pt; }
+  li { margin: 3pt 0; }
+  code { font-family: Consolas, monospace; font-size: 10pt; background: #F4F4F2; padding: 0 2pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>在线问卷平台<br>需求分析说明书</h1>
+  <div class="sub">Survey System — 需求分析与数据库设计</div>
+  <div class="meta">
+    课程：数据库原理与应用<br>
+    类型：课程大作业（自选题目）<br>
+    版本：V1.0　　日期：2026 年 11 月 29 日
+  </div>
+</div>
+
+<h2>1　引言</h2>
+
+<h3>1.1　项目背景</h3>
+<p>问卷是教学评估、活动报名、用户调研中最常见的信息采集形式。现实中大量问卷仍以"发文档、收文件、手工汇总"的方式流转，存在三个突出问题：数据格式不统一导致统计成本高；无法限制重复填写；答卷数据散落在个人电脑上，难以归档与追溯。</p>
+<p>本项目要实现一个在线问卷平台，把"设计问卷—发布—作答—回收—统计—导出"整条链路放进一个 Web 系统，用数据库保证数据结构统一、一人一卷、历史可追溯。</p>
+
+<h3>1.2　建设目标</h3>
+<ul>
+  <li>管理员可在后台完成问卷的创建、题目设计、发布、关闭与删除，无需改代码。</li>
+  <li>注册用户可在前台浏览已发布问卷、在线作答、提交并查看自己的历史答卷。</li>
+  <li>系统保证同一用户对同一问卷只能提交一次，且该约束在并发场景下依然成立。</li>
+  <li>管理员可按题统计选项人数与占比、查看填空题原文，并一键导出答卷数据。</li>
+</ul>
+
+<h3>1.3　术语约定</h3>
+<table>
+  <tr><th style="width:22%">术语</th><th>含义</th></tr>
+  <tr><td>问卷（survey）</td><td>一次调查的整体，包含标题、说明、状态与若干题目。</td></tr>
+  <tr><td>题目（question）</td><td>问卷中的一问，题型限定为单选、多选、填空三种。</td></tr>
+  <tr><td>选项（option）</td><td>选择题的可选答案，填空题没有选项。</td></tr>
+  <tr><td>答卷（answer sheet）</td><td>一个用户对一份问卷的一次完整提交，对应一行记录。</td></tr>
+  <tr><td>作答明细（answer detail）</td><td>答卷中"某一题的一个答案"，多选题一题多行。</td></tr>
+  <tr><td>一人一卷</td><td>同一 user_id 与同一 survey_id 只能存在一条答卷记录。</td></tr>
+</table>
+
+<h2>2　角色与权限分析</h2>
+
+<h3>2.1　三类角色</h3>
+<p>系统不引入独立的角色表，而是用 <code>sys_user.role</code> 区分管理员与普通用户，再用 <code>can_publish</code> 位标记"能否发布问卷"。这样做的理由是：本项目角色只有两类，且"发布权限"是一个可授予的能力而不是一种身份，用布尔位比建三张表（用户、角色、用户角色）更贴合实际规模，也避免了作业中常见的过度设计。</p>
+<table>
+  <tr><th style="width:16%">角色</th><th style="width:26%">身份判定</th><th>可执行动作</th></tr>
+  <tr><td>游客</td><td>未登录会话</td><td>浏览已发布问卷列表、查看问卷详情；不能作答、不能提交。</td></tr>
+  <tr><td>注册用户</td><td>role = USER</td><td>游客的全部能力 + 登录、填写并提交答卷、查看我的答卷。提交时写入 user_id，是"一人一卷"的实现基础。</td></tr>
+  <tr><td>管理员</td><td>role = ADMIN</td><td>登录后台，管理问卷与题目、发布/关闭问卷、查看与导出答卷、查看统计、维护用户账号与发布权限。</td></tr>
+</table>
+
+<h3>2.2　权限矩阵</h3>
+<table>
+  <tr><th style="width:34%">功能</th><th style="width:16%">游客</th><th style="width:16%">注册用户</th><th>管理员</th></tr>
+  <tr><td>浏览问卷列表 / 详情</td><td>允许</td><td>允许</td><td>允许</td></tr>
+  <tr><td>填写并提交答卷</td><td>禁止（跳登录）</td><td>允许</td><td>允许</td></tr>
+  <tr><td>查看自己的答卷</td><td>禁止</td><td>允许</td><td>允许</td></tr>
+  <tr><td>新建 / 编辑 / 删除问卷</td><td>禁止</td><td>按 can_publish 判定</td><td>允许</td></tr>
+  <tr><td>发布 / 关闭问卷</td><td>禁止</td><td>按 can_publish 判定</td><td>允许</td></tr>
+  <tr><td>查看全部答卷 / 导出 / 统计</td><td>禁止</td><td>禁止</td><td>允许</td></tr>
+  <tr><td>用户管理、分配发布权限</td><td>禁止</td><td>禁止</td><td>允许</td></tr>
+</table>
+
+<h2>3　功能需求</h2>
+
+<h3>3.1　前台功能（答卷端）</h3>
+<table>
+  <tr><th style="width:11%">编号</th><th style="width:22%">功能</th><th>处理要点</th></tr>
+  <tr><td>FR-01</td><td>用户注册 / 登录</td><td>账号唯一性校验；密码以 BCrypt 密文存储；登录成功写入会话。</td></tr>
+  <tr><td>FR-02</td><td>浏览问卷列表</td><td>只查询 status=1 且未删除的问卷，分页展示，已提交的问卷加"已完成"标记。</td></tr>
+  <tr><td>FR-03</td><td>查看问卷详情</td><td>按 sort_order 升序取出题目与选项；已提交过则直接跳转结果页。</td></tr>
+  <tr><td>FR-04</td><td>在线填写答卷</td><td>单选渲染为 radio、多选为 checkbox、填空为 textarea；多选受 max_choice 限制。</td></tr>
+  <tr><td>FR-05</td><td>提交与校验</td><td>服务端逐题校验必填与选项合法性；单事务写入 answer_sheet 与 answer_detail。</td></tr>
+  <tr><td>FR-06</td><td>我的答卷</td><td>按提交时间倒序列出自己的答卷，只读回看，不提供修改入口。</td></tr>
+</table>
+
+<h3>3.2　后台功能（管理端）</h3>
+<table>
+  <tr><th style="width:11%">编号</th><th style="width:22%">功能</th><th>处理要点</th></tr>
+  <tr><td>FR-07</td><td>问卷新建 / 编辑</td><td>标题必填且不超过 100 字；保存后状态为草稿。</td></tr>
+  <tr><td>FR-08</td><td>问卷启用 / 关闭</td><td>发布前校验：至少 1 题，选择题至少 2 个选项；状态按状态机流转。</td></tr>
+  <tr><td>FR-09</td><td>问卷删除</td><td>逻辑删除（is_deleted=1），已有答卷时二次确认，避免破坏统计口径。</td></tr>
+  <tr><td>FR-10</td><td>题目批量添加</td><td>一次提交多道题，事务批量插入，sort_order 递增分配。</td></tr>
+  <tr><td>FR-11</td><td>题目排序</td><td>上移 / 下移交换 sort_order；保存时整批重排，避免出现空号。</td></tr>
+  <tr><td>FR-12</td><td>题目修改 / 删除</td><td>已有答卷的问卷锁定题型；选项被引用时禁止物理删除。</td></tr>
+  <tr><td>FR-13</td><td>答卷列表</td><td>按问卷、提交时间筛选，分页展示，显示提交人与耗时。</td></tr>
+  <tr><td>FR-14</td><td>答卷详情</td><td>按题目顺序还原本人选择的选项文案与填空原文。</td></tr>
+  <tr><td>FR-15</td><td>批量导出</td><td>导出 CSV（UTF-8 带 BOM）或 Excel，一行一份答卷，多选题以分隔符拼接。</td></tr>
+  <tr><td>FR-16</td><td>数据统计</td><td>按题统计选项人数与占比；填空题列出全部原文；多选占比以答卷数为分母。</td></tr>
+  <tr><td>FR-17</td><td>用户管理</td><td>新增、禁用、重置密码、授予或收回 can_publish 权限。</td></tr>
+  <tr><td>FR-18</td><td>权限拦截</td><td>未登录访问受保护页面跳登录页；非管理员访问 /admin/** 返回 403。</td></tr>
+</table>
+
+<h3>3.3　功能结构</h3>
+<p>把上述 13 项一级功能按"平台—子系统—功能项"三层展开，得到图 3-1 的功能结构图。前台 6 项围绕"看—填—交—回看"，后台 7 项围绕"建—配—发—收—统—管"。</p>
+<div class="fig"><img src="../图表/图3-1_系统功能结构图.png" alt="功能结构图"></div>
+<p class="cap">图 3-1　系统功能结构图</p>
+
+<h2>4　系统业务流程</h2>
+
+<h3>4.1　主业务流程</h3>
+<p>系统主链路可以概括为一条闭环：管理员登录后台 → 新建问卷 → 配置题目 → 发布（发布前校验）→ 状态置为已发布 → 用户浏览列表 → 填写 → 提交（提交校验）→ 写入答卷与明细 → 管理员查看统计 → 导出或关闭问卷 → 开始下一轮。</p>
+<div class="fig"><img src="../图表/图4-1_系统业务流程图.png" alt="系统业务流程图"></div>
+<p class="cap">图 4-1　系统业务流程图（三泳道：管理员 / 系统 / 用户）</p>
+
+<h3>4.2　关键分支与异常</h3>
+<table>
+  <tr><th style="width:24%">分支</th><th>处理方式</th></tr>
+  <tr><td>发布前校验不通过</td><td>退回题目配置页并提示原因：无题目、选择题不足 2 个选项、题干为空。状态保持草稿。</td></tr>
+  <tr><td>提交校验不通过</td><td>退回答题页并保留已填内容：必填未答、选项不属于该题、多选超上限。</td></tr>
+  <tr><td>重复提交</td><td>先按 (survey_id, user_id) 查重，再由唯一索引兜底，捕获唯一键冲突后提示"您已提交过本问卷"。</td></tr>
+  <tr><td>问卷已关闭</td><td>详情页只读展示，提交入口置灰；已提交的答卷仍可在"我的答卷"中回看。</td></tr>
+</table>
+
+<h3>4.3　问卷状态机</h3>
+<table>
+  <tr><th style="width:16%">状态值</th><th style="width:18%">含义</th><th>可执行动作</th></tr>
+  <tr><td>0</td><td>草稿</td><td>可编辑题目、可删除；前台不可见；可发布（需通过校验）。</td></tr>
+  <tr><td>1</td><td>已发布</td><td>前台可见可作答；题目锁定；可关闭。</td></tr>
+  <tr><td>2</td><td>已关闭</td><td>前台只读；可重新启用回到状态 1；可导出与统计。</td></tr>
+</table>
+<p>删除是独立操作而非状态值：删除后记录仅对前台隐藏，历史答卷与统计数据仍然完整，这是"关闭"与"删除"必须分开的原因。</p>
+
+<h2>5　用例分析</h2>
+
+<h3>5.1　用例图</h3>
+<p>系统识别出两个参与者：普通用户与管理员。系统边界内分为"答卷端"与"管理端"两个分区，普通用户 6 个用例、管理员 9 个用例。其中"提交答卷"通过 <code>&laquo;include&raquo;</code> 关系复用"必填项校验"与"防重复提交"两个被包含用例——这两段逻辑在多个入口出现，抽出来可以避免重复实现。</p>
+<div class="fig"><img src="../图表/图5-1_系统用例图.png" alt="系统用例图"></div>
+<p class="cap">图 5-1　系统用例图</p>
+
+<h3>5.2　用例描述</h3>
+<p class="noindent"><strong>UC-01　提交答卷</strong></p>
+<table>
+  <tr><th style="width:20%">参与者</th><td>注册用户</td></tr>
+  <tr><th>前置条件</th><td>已登录；问卷状态为已发布；该用户尚未提交过本问卷。</td></tr>
+  <tr><th>基本流程</th><td>1. 用户打开问卷详情页，系统按序渲染题目与选项；<br>2. 用户作答并点击提交；<br>3. 系统校验必填项与选项合法性；<br>4. 系统校验是否重复提交；<br>5. 在一个事务内写入 answer_sheet 与全部 answer_detail；<br>6. 跳转提交成功页。</td></tr>
+  <tr><th>异常流程</th><td>3a 校验失败：定位到第一道出错题目并提示；<br>4a 已提交：提示"您已提交过本问卷"，跳转我的答卷；<br>5a 写库失败：事务回滚，提示稍后重试。</td></tr>
+  <tr><th>后置条件</th><td>新增 1 条答卷记录与 N 条明细记录，统计口径立即生效。</td></tr>
+</table>
+
+<p class="noindent"><strong>UC-02　发布问卷</strong></p>
+<table>
+  <tr><th style="width:20%">参与者</th><td>管理员（或具备 can_publish 的用户）</td></tr>
+  <tr><th>前置条件</th><td>问卷处于草稿状态，且当前账号具备发布权限。</td></tr>
+  <tr><th>基本流程</th><td>1. 管理员在问卷列表点击"发布"；<br>2. 系统校验题目数量与选项数量；<br>3. 校验通过后把 status 置为 1，记录 update_time；<br>4. 前台列表出现该问卷。</td></tr>
+  <tr><th>异常流程</th><td>2a 校验失败：返回题目配置页，提示具体问题，状态仍为草稿。</td></tr>
+</table>
+
+<h2>6　对象分析</h2>
+
+<h3>6.1　实体对象与属性</h3>
+<p>从业务名词中筛出 6 个需要持久化的实体对象，其余（如"题型""角色"）都是属性或枚举值，不单独建表。</p>
+<table>
+  <tr><th style="width:16%">对象</th><th style="width:16%">对应表</th><th>核心属性</th></tr>
+  <tr><td>用户</td><td>sys_user</td><td>账号、密码密文、角色、是否可发布、状态、注册时间</td></tr>
+  <tr><td>问卷</td><td>survey</td><td>标题、说明、状态、创建人、创建与修改时间</td></tr>
+  <tr><td>题目</td><td>question</td><td>所属问卷、题型、题干、是否必填、顺序、多选上限</td></tr>
+  <tr><td>选项</td><td>question_option</td><td>所属题目、选项文案、顺序</td></tr>
+  <tr><td>答卷</td><td>answer_sheet</td><td>所属问卷、答卷人、提交时间、耗时</td></tr>
+  <tr><td>作答明细</td><td>answer_detail</td><td>所属答卷、对应题目、选中的选项、填空原文</td></tr>
+</table>
+
+<h3>6.2　对象关系与基数</h3>
+<ul>
+  <li>用户 1 — N 问卷：一个用户可以创建多份问卷，一份问卷只有一个创建人。</li>
+  <li>用户 1 — N 答卷：一个用户可以提交多份答卷（不同问卷）。</li>
+  <li>问卷 1 — N 题目：题目不能脱离问卷存在，属于强聚合。</li>
+  <li>题目 1 — N 选项：只有选择题有选项，填空题的选项集合为空。</li>
+  <li>问卷 1 — N 答卷：一份问卷可以收到多份答卷。</li>
+  <li>答卷 1 — N 明细：一份答卷包含多条答案，删除答卷时级联清理。</li>
+  <li>题目 1 — N 明细：同一道题在不同答卷中各有一行（或多行）。</li>
+  <li>选项 1 — N 明细（可空）：填空题的明细没有对应选项。</li>
+</ul>
+
+<h3>6.3　三种题型如何用一张明细表承载</h3>
+<p>这是本设计的关键决策。三种题型表面差异很大，但抽象后都归结为"某份答卷对某道题给出了什么"，因此明细表只保留两列答案载体：</p>
+<table>
+  <tr><th style="width:16%">题型</th><th style="width:30%">落库方式</th><th>说明</th></tr>
+  <tr><td>单选</td><td>option_id = 选中项，text_value = NULL</td><td>一题一行。</td></tr>
+  <tr><td>多选</td><td>每个选中项一行，text_value = NULL</td><td>一题多行，行数等于选中项个数。</td></tr>
+  <tr><td>填空</td><td>option_id = NULL，text_value = 原文</td><td>一题一行；未填且非必填时不插行。</td></tr>
+</table>
+<div class="note">由此带来两个必须注意的点：其一，明细表不能对 (sheet_id, question_id) 建唯一约束，否则多选题无法存多行；只能对 (sheet_id, question_id, option_id) 建唯一约束，防止同一选项重复记录。其二，统计多选题占比时，分母是答卷数而不是明细行数。</div>
+
+<h3>6.4　分层对象</h3>
+<table>
+  <tr><th style="width:20%">层次</th><th>职责</th></tr>
+  <tr><td>实体对象（DO）</td><td>与表一一对应，只承载字段，不含业务逻辑。</td></tr>
+  <tr><td>传输对象（DTO）</td><td>提交答卷时的嵌套结构：问卷 id + 题目答案列表（每题含 optionIds 或 textValue）。</td></tr>
+  <tr><td>视图对象（VO）</td><td>答题页所需的题目 + 选项树；统计页所需的题、选项、人数、占比。</td></tr>
+  <tr><td>服务对象（Service）</td><td>问卷服务、答卷服务、统计服务、用户服务，事务边界设在服务层。</td></tr>
+</table>
+
+<h2>7　数据库设计</h2>
+
+<h3>7.1　概念结构：E-R 图</h3>
+<p>六张表、八条一对多联系，主键统一为自增整型，外键统一命名为 <code>fk_表_被引用表</code>。答卷表上的 <code>UNIQUE(user_id, survey_id)</code> 是"一人一卷"的最终约束点。</p>
+<div class="fig"><img src="../图表/图7-1_数据库E-R图.png" alt="数据库E-R图"></div>
+<p class="cap">图 7-1　数据库 E-R 图</p>
+
+<h3>7.2　关系模式</h3>
+<p class="noindent">sys_user(<u>id</u>, username, password, role, can_publish, status, create_time)<br>
+survey(<u>id</u>, title, description, status, creator_id, is_deleted, create_time, update_time)<br>
+question(<u>id</u>, survey_id, type, title, is_required, sort_order, max_choice, is_deleted)<br>
+question_option(<u>id</u>, question_id, content, sort_order, is_deleted)<br>
+answer_sheet(<u>id</u>, survey_id, user_id, submit_time, duration_sec)<br>
+answer_detail(<u>id</u>, sheet_id, question_id, option_id, text_value)</p>
+
+<h3>7.3　物理结构</h3>
+<p>物理设计在 E-R 图的基础上补了 4 个实现字段：<code>is_deleted</code>（逻辑删除）、<code>update_time</code>（自动更新）、<code>max_choice</code>（多选上限）、<code>duration_sec</code>（答题耗时）。所有表统一 InnoDB + utf8mb4，主键 BIGINT 自增。</p>
+<p>建表脚本已在 MySQL 8.0（Docker 容器，宿主端口 3307，库名 survey_system）中实际执行，下列截图全部取自 Navicat Premium Lite 连接的实库，非示意图形。</p>
+<div class="fig"><img src="../图表/图7-2_Navicat表清单.png" alt="数据库表清单"></div>
+<p class="cap">图 7-2　Navicat 中的表清单（6 张表、行数、数据长度、引擎与表注释）</p>
+<div class="fig"><img src="../图表/图7-3_survey表结构.png" alt="survey 表结构"></div>
+<p class="cap">图 7-3　survey 表结构（8 个字段，含 status 状态说明与 creator_id 外键注释）</p>
+<div class="fig"><img src="../图表/图7-4_sys_user表结构.png" alt="sys_user 表结构"></div>
+<p class="cap">图 7-4　sys_user 表结构（7 个字段，username 为主键外的唯一键）</p>
+<div class="fig"><img src="../图表/图7-5_question表结构.png" alt="question 表结构"></div>
+<p class="cap">图 7-5　question 表结构（8 个字段，type 承载三种题型）</p>
+<div class="fig"><img src="../图表/图7-6_question_option表结构.png" alt="question_option 表结构"></div>
+<p class="cap">图 7-6　question_option 表结构（5 个字段）</p>
+<div class="fig"><img src="../图表/图7-7_answer_sheet表结构.png" alt="answer_sheet 表结构"></div>
+<p class="cap">图 7-7　answer_sheet 表结构（uk_survey_user 保证一人一卷）</p>
+<div class="fig"><img src="../图表/图7-8_answer_detail表结构.png" alt="answer_detail 表结构"></div>
+<p class="cap">图 7-8　answer_detail 表结构（option_id 可空，填空题写入 text_value）</p>
+
+
+<h3>7.4　索引与约束设计</h3>
+<table>
+  <tr><th style="width:28%">索引 / 约束</th><th>设计意图</th></tr>
+  <tr><td>uk_username</td><td>账号唯一，登录与注册查重都走该唯一索引。</td></tr>
+  <tr><td>uk_survey_user</td><td>不是"查得快"，而是并发下的最后一道闸：两个请求同时通过业务校验时，只有一条能插入成功。</td></tr>
+  <tr><td>uk_sheet_q_opt</td><td>同一答卷同一题不会重复记录同一选项，防止前端重复提交选项。</td></tr>
+  <tr><td>idx_survey_sort / idx_q_sort</td><td>题目与选项永远按序整批读取，联合索引同时满足过滤与排序。</td></tr>
+  <tr><td>idx_q_opt</td><td>统计接口按 (question_id, option_id) 聚合，否则会退化为全表扫描。</td></tr>
+  <tr><td>idx_status</td><td>前台列表固定查询 status=1 且未删除，联合索引直接命中。</td></tr>
+</table>
+
+<p>上述索引与约束并非只停留在设计稿上：建表脚本执行后，可直接在 Navicat 中查看到 <code>uk_survey_user</code>、<code>uk_sheet_q_opt</code> 等唯一索引与 8 个外键均已生效（见图 7-2 至图 7-8）。</p>
+
+<h2>8　业务规则与校验</h2>
+<table>
+  <tr><th style="width:11%">编号</th><th>规则</th></tr>
+  <tr><td>BR-01</td><td>账号在系统中唯一，长度 3~50，注册时即校验。</td></tr>
+  <tr><td>BR-02</td><td>密码以 BCrypt 密文存储，任何页面不回显明文。</td></tr>
+  <tr><td>BR-03</td><td>只有 status=1 且 is_deleted=0 的问卷对前台可见。</td></tr>
+  <tr><td>BR-04</td><td>发布前必须至少 1 道题，且每道选择题至少 2 个选项。</td></tr>
+  <tr><td>BR-05</td><td>提交动作必须登录，游客点击提交跳转登录页并回跳原问卷。</td></tr>
+  <tr><td>BR-06</td><td>同一用户对同一问卷仅能提交一次，业务校验 + 唯一索引双重保障。</td></tr>
+  <tr><td>BR-07</td><td>必填题未作答不允许提交；非必填填空题留空时不写入明细行。</td></tr>
+  <tr><td>BR-08</td><td>多选题选中数量不得超过 max_choice（为 NULL 表示不限）。</td></tr>
+  <tr><td>BR-09</td><td>提交的 option_id 必须属于该题，防止越权伪造选项。</td></tr>
+  <tr><td>BR-10</td><td>已产生答卷的问卷不允许删除题目与选项，只允许逻辑删除问卷。</td></tr>
+  <tr><td>BR-11</td><td>已关闭的问卷不可作答，但历史答卷仍可在"我的答卷"中回看。</td></tr>
+  <tr><td>BR-12</td><td>统计多选题占比时以答卷数为分母，占比之和可超过 100%。</td></tr>
+  <tr><td>BR-13</td><td>非管理员访问 /admin/** 一律返回 403，不区分页面是否存在。</td></tr>
+</table>
+
+<h2>9　非功能需求</h2>
+<table>
+  <tr><th style="width:22%">维度</th><th>要求</th></tr>
+  <tr><td>性能</td><td>单份问卷 1000 份答卷规模下，列表与统计接口响应时间不超过 500ms；分页查询必须走索引。</td></tr>
+  <tr><td>一致性</td><td>提交答卷在单事务内完成，主表与明细表不允许出现"有答卷无明细"的中间态。</td></tr>
+  <tr><td>安全性</td><td>密码加密存储；所有 SQL 使用参数化查询防注入；输出到页面时做 HTML 转义防 XSS。</td></tr>
+  <tr><td>可维护性</td><td>表名、字段名统一小写下划线；外键与索引统一命名规范；状态值集中定义为常量。</td></tr>
+  <tr><td>兼容性</td><td>支持 Chrome / Edge 最新版本；CSV 导出使用 UTF-8 BOM 以兼容 Excel。</td></tr>
+</table>
+
+<h2>10　遗留问题与后续工作</h2>
+<ul>
+  <li>统计页面的"占比"是否以答卷数为分母，需与指导教师确认口径（多选题两种口径差值较大）。</li>
+  <li>是否需要对问卷设置截止时间与答卷上限，当前版本未实现。</li>
+  <li>导出格式优先 CSV 还是 Excel，若要求 Excel 需引入 POI 依赖。</li>
+  <li>后续工作：后台页面原型、技术选型与代码实现、项目报告整合（含运行截图）。</li>
+</ul>
+
+</body>
+</html>

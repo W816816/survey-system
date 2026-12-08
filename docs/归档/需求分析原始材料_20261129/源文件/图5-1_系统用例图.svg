@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="920" viewBox="0 0 1240 920" font-family='"Microsoft YaHei", "Segoe UI", sans-serif'>
+<defs><marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="1240" height="920" fill="#FFFFFF"/>
+<rect x="200" y="56" width="812" height="816" rx="18" fill="#FCFCFA" stroke="#B4B2A9" stroke-width="1.2"/>
+<text x="224" y="86" font-size="13" font-weight="500" fill="#2C2C2A" dominant-baseline="central">在线问卷平台</text>
+<rect x="220" y="112" width="438" height="733" rx="12" fill="none" stroke="#85B7EB" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="238" y="132" font-size="11.5" fill="#185FA5" dominant-baseline="central">答卷端（前台）</text>
+<rect x="690" y="112" width="302" height="733" rx="12" fill="none" stroke="#7F77DD" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="708" y="132" font-size="11.5" fill="#534AB7" dominant-baseline="central">管理端（后台）</text>
+<line x1="115" y1="452" x2="274" y2="175" stroke="#9A9890" stroke-width="1"/>
+<line x1="115" y1="452" x2="274" y2="300" stroke="#9A9890" stroke-width="1"/>
+<line x1="115" y1="452" x2="274" y2="425" stroke="#9A9890" stroke-width="1"/>
+<line x1="115" y1="452" x2="274" y2="550" stroke="#9A9890" stroke-width="1"/>
+<line x1="115" y1="452" x2="274" y2="675" stroke="#9A9890" stroke-width="1"/>
+<line x1="115" y1="452" x2="274" y2="800" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="175" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="253" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="331" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="409" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="487" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="565" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="643" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="721" stroke="#9A9890" stroke-width="1"/>
+<line x1="1108" y1="452" x2="922" y2="799" stroke="#9A9890" stroke-width="1"/>
+<ellipse cx="350" cy="175" rx="76" ry="28" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.1"/>
+<text x="350" y="175" font-size="11.5" font-weight="500" fill="#0C447C" text-anchor="middle" dominant-baseline="central">登录 / 注册</text>
+<ellipse cx="350" cy="300" rx="76" ry="28" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.1"/>
+<text x="350" y="300" font-size="11.5" font-weight="500" fill="#0C447C" text-anchor="middle" dominant-baseline="central">浏览问卷列表</text>
+<ellipse cx="350" cy="425" rx="76" ry="28" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.1"/>
+<text x="350" y="425" font-size="11.5" font-weight="500" fill="#0C447C" text-anchor="middle" dominant-baseline="central">查看问卷详情</text>
+<ellipse cx="350" cy="550" rx="76" ry="28" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.1"/>
+<text x="350" y="543" font-size="11.5" font-weight="500" fill="#0C447C" text-anchor="middle" dominant-baseline="central">填写问卷</text>
+<text x="350" y="561" font-size="9.5" fill="#0C447C" text-anchor="middle" dominant-baseline="central" opacity="0.8">单选 · 多选 · 填空</text>
+<ellipse cx="350" cy="675" rx="76" ry="28" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.1"/>
+<text x="350" y="668" font-size="11.5" font-weight="500" fill="#0C447C" text-anchor="middle" dominant-baseline="central">提交答卷</text>
+<text x="350" y="686" font-size="9.5" fill="#0C447C" text-anchor="middle" dominant-baseline="central" opacity="0.8">整卷一次性提交</text>
+<ellipse cx="350" cy="800" rx="76" ry="28" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.1"/>
+<text x="350" y="800" font-size="11.5" font-weight="500" fill="#0C447C" text-anchor="middle" dominant-baseline="central">查看我的答卷</text>
+<ellipse cx="580" cy="620" rx="62" ry="26" fill="#FFFFFF" stroke="#85B7EB" stroke-width="1.1" stroke-dasharray="5 4"/>
+<text x="580" y="620" font-size="11.5" font-weight="500" fill="#185FA5" text-anchor="middle" dominant-baseline="central">必填项校验</text>
+<ellipse cx="580" cy="730" rx="62" ry="26" fill="#FFFFFF" stroke="#85B7EB" stroke-width="1.1" stroke-dasharray="5 4"/>
+<text x="580" y="730" font-size="11.5" font-weight="500" fill="#185FA5" text-anchor="middle" dominant-baseline="central">防重复提交</text>
+<ellipse cx="840" cy="175" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="175" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">登录后台</text>
+<ellipse cx="840" cy="253" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="246" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">管理问卷</text>
+<text x="840" y="264" font-size="9.5" fill="#26215C" text-anchor="middle" dominant-baseline="central" opacity="0.8">新建 · 编辑 · 删除</text>
+<ellipse cx="840" cy="331" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="324" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">设计题目</text>
+<text x="840" y="342" font-size="9.5" fill="#26215C" text-anchor="middle" dominant-baseline="central" opacity="0.8">三题型 · 必填 · 排序</text>
+<ellipse cx="840" cy="409" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="409" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">发布 / 关闭问卷</text>
+<ellipse cx="840" cy="487" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="480" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">查看答卷</text>
+<text x="840" y="498" font-size="9.5" fill="#26215C" text-anchor="middle" dominant-baseline="central" opacity="0.8">列表与详情</text>
+<ellipse cx="840" cy="565" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="558" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">导出答卷数据</text>
+<text x="840" y="576" font-size="9.5" fill="#26215C" text-anchor="middle" dominant-baseline="central" opacity="0.8">CSV · Excel</text>
+<ellipse cx="840" cy="643" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="636" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">查看统计结果</text>
+<text x="840" y="654" font-size="9.5" fill="#26215C" text-anchor="middle" dominant-baseline="central" opacity="0.8">人数与占比</text>
+<ellipse cx="840" cy="721" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="714" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">管理用户账号</text>
+<text x="840" y="732" font-size="9.5" fill="#26215C" text-anchor="middle" dominant-baseline="central" opacity="0.8">增删改 · 启停用</text>
+<ellipse cx="840" cy="799" rx="82" ry="28" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.1"/>
+<text x="840" y="799" font-size="11.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">分配发布权限</text>
+<line x1="426" y1="675" x2="518" y2="620" stroke="#378ADD" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="472" y="634" font-size="9" fill="#185FA5" text-anchor="middle" dominant-baseline="central">«include»</text>
+<line x1="426" y1="675" x2="518" y2="730" stroke="#378ADD" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="472" y="716" font-size="9" fill="#185FA5" text-anchor="middle" dominant-baseline="central">«include»</text>
+<circle cx="95" cy="420" r="11" fill="#FFFFFF" stroke="#2C2C2A" stroke-width="1.4"/>
+<line x1="95" y1="431" x2="95" y2="462" stroke="#2C2C2A" stroke-width="1.4"/>
+<line x1="77" y1="442" x2="113" y2="442" stroke="#2C2C2A" stroke-width="1.4"/>
+<line x1="81" y1="482" x2="95" y2="462" stroke="#2C2C2A" stroke-width="1.4"/>
+<line x1="109" y1="482" x2="95" y2="462" stroke="#2C2C2A" stroke-width="1.4"/>
+<text x="95" y="504" font-size="12.5" font-weight="500" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">普通用户</text>
+<circle cx="1128" cy="420" r="11" fill="#FFFFFF" stroke="#2C2C2A" stroke-width="1.4"/>
+<line x1="1128" y1="431" x2="1128" y2="462" stroke="#2C2C2A" stroke-width="1.4"/>
+<line x1="1110" y1="442" x2="1146" y2="442" stroke="#2C2C2A" stroke-width="1.4"/>
+<line x1="1114" y1="482" x2="1128" y2="462" stroke="#2C2C2A" stroke-width="1.4"/>
+<line x1="1142" y1="482" x2="1128" y2="462" stroke="#2C2C2A" stroke-width="1.4"/>
+<text x="1128" y="504" font-size="12.5" font-weight="500" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">管理员</text>
+<line x1="200" y1="884" x2="1012" y2="884" stroke="#E6E4DC" stroke-width="1"/>
+<line x1="204" y1="902" x2="240" y2="902" stroke="#9A9890" stroke-width="1"/>
+<text x="248" y="902" font-size="11" fill="#5F5E5A" dominant-baseline="central">关联</text>
+<line x1="300" y1="902" x2="336" y2="902" stroke="#378ADD" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="344" y="902" font-size="11" fill="#5F5E5A" dominant-baseline="central">«include» 必含关系</text>
+<text x="500" y="902" font-size="11" fill="#5F5E5A" dominant-baseline="central">提交答卷时系统必含“必填项校验”与“防重复提交”两个子用例；虚线椭圆表示被包含用例</text>
+</svg>
