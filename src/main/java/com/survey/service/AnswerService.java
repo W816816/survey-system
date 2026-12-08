@@ -62,9 +62,6 @@ public class AnswerService {
         if (survey == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "问卷不存在或未发布");
         }
-        if (survey.getStatus() != Constants.SURVEY_PUBLISHED) {
-            throw new BizException(ErrorCode.ILLEGAL_STATE_TRANSITION, "问卷已关闭，不可作答");
-        }
 
         List<Question> questions = surveys.listQuestions(surveyId);
         Map<Long, Question> questionMap = new HashMap<>();
@@ -87,20 +84,23 @@ public class AnswerService {
         long sheetId;
         try {
             sheetId = answers.insertSheet(surveyId, uid, durationSec);
-            for (AnswerItemDTO item : dto.getAnswers()) {
-                Question question = questionMap.get(item.getQuestionId());
-                if (question.getType() == Constants.Q_TYPE_TEXT) {
-                    answers.insertDetail(sheetId, question.getId(), null,
-                            normalizeText(item.getTextValue()));
-                } else {
-                    for (Long optionId : item.getOptionIds()) {
-                        answers.insertDetail(sheetId, question.getId(), optionId, null);
-                    }
-                }
-            }
         } catch (DuplicateKeyException ex) {
             // uk_survey_user 兜底：事务回滚后统一转 40901（DM-05）
             throw new BizException(ErrorCode.ALREADY_SUBMITTED);
+        }
+        for (AnswerItemDTO item : dto.getAnswers()) {
+            Question question = questionMap.get(item.getQuestionId());
+            if (question.getType() == Constants.Q_TYPE_TEXT) {
+                String text = normalizeText(question.getId(), item.getTextValue());
+                // §4.5/BR-07：非必填留空不写明细行（必填为空已在 validate 挡下）
+                if (!text.isEmpty()) {
+                    answers.insertDetail(sheetId, question.getId(), null, text);
+                }
+            } else {
+                for (Long optionId : dedupe(item.getOptionIds())) {
+                    answers.insertDetail(sheetId, question.getId(), optionId, null);
+                }
+            }
         }
         return new SubmitAnswerVO(sheetId);
     }
@@ -126,11 +126,10 @@ public class AnswerService {
                 throw new AnswerValidateException(item.getQuestionId(),
                         "第 " + (index + 1) + " 题不存在或已删除");
             }
-            String label = "第 " + (index + 1) + " 题";
             if (question.getType() == Constants.Q_TYPE_TEXT) {
-                String text = normalizeText(item.getTextValue());
+                String text = normalizeText(question.getId(), item.getTextValue());
                 if (question.getIsRequired() == Constants.FLAG_YES && text.isEmpty()) {
-                    throw new AnswerValidateException(question.getId(), label + "必填");
+                    throw new AnswerValidateException(question.getId(), displayLabel(question) + "必填");
                 }
                 continue;
             }
@@ -138,28 +137,42 @@ public class AnswerService {
                     : item.getOptionIds().stream().filter(java.util.Objects::nonNull).distinct()
                             .collect(Collectors.toList());
             if (question.getIsRequired() == Constants.FLAG_YES && chosen.isEmpty()) {
-                throw new AnswerValidateException(question.getId(), label + "必填");
+                throw new AnswerValidateException(question.getId(), displayLabel(question) + "必填");
             }
             List<Long> validOptions = optionsByQuestion.getOrDefault(question.getId(),
                     java.util.Collections.<Long>emptyList());
             for (Long optionId : chosen) {
                 if (!validOptions.contains(optionId)) {
-                    throw new AnswerValidateException(question.getId(), label + "选项不属于本题");
+                    throw new AnswerValidateException(question.getId(), displayLabel(question) + "选项不属于本题");
                 }
+            }
+            if (question.getType() == Constants.Q_TYPE_SINGLE && chosen.size() > 1) {
+                throw new AnswerValidateException(question.getId(), displayLabel(question) + "为单选，只能选 1 项");
             }
             if (question.getType() == Constants.Q_TYPE_MULTI && question.getMaxChoice() != null
                     && question.getMaxChoice() > 0 && chosen.size() > question.getMaxChoice()) {
                 throw new AnswerValidateException(question.getId(),
-                        label + "最多选 " + question.getMaxChoice() + " 项");
+                        displayLabel(question) + "最多选 " + question.getMaxChoice() + " 项");
             }
         }
-        for (Question question : questionMap.values()) {
-            if (!seen.contains(question.getId())) {
-                if (question.getIsRequired() == Constants.FLAG_YES) {
-                    throw new AnswerValidateException(question.getId(), "该题必填");
-                }
-            }
+        // 缺题按 sort_order 顺序找第一道必填题（「定位首错」按问卷呈现顺序，而不是提交数组顺序）
+        questionMap.values().stream()
+                .filter(question -> question.getIsRequired() == Constants.FLAG_YES)
+                .filter(question -> !seen.contains(question.getId()))
+                .sorted(java.util.Comparator.comparingInt(Question::getSortOrder))
+                .findFirst()
+                .ifPresent(question -> {
+                    throw new AnswerValidateException(question.getId(), displayLabel(question) + "必填");
+                });
+    }
+
+    /** 错误文案里的题号用问卷呈现序号（sort_order），与前端页面编号一致。 */
+    private String displayLabel(Question question) {
+        int sortOrder = question.getSortOrder();
+        if (sortOrder <= 0) {
+            return "题目";
         }
+        return "第 " + sortOrder + " 题";
     }
 
     /** DM-07：我的答卷（只读，submit_time 倒序）。 */
@@ -203,10 +216,19 @@ public class AnswerService {
             optionsByQuestion.computeIfAbsent(option.getQuestionId(), key -> new ArrayList<>())
                     .add(option);
         }
-        Map<Long, Map<String, Object>> detailsByQuestion = new HashMap<>();
+        // 一次取回明细后按题分组：选项题收集命中的 option_id，填空题收集 text_value。
+        Map<Long, Set<Long>> chosenByQuestion = new HashMap<>();
+        Map<Long, String> textByQuestion = new HashMap<>();
         for (Map<String, Object> row : answers.listDetails(sheetId)) {
             long questionId = ((Number) row.get("question_id")).longValue();
-            detailsByQuestion.computeIfAbsent(questionId, key -> new HashMap<>()).putAll(row);
+            Object optionId = row.get("option_id");
+            if (optionId != null) {
+                chosenByQuestion.computeIfAbsent(questionId, key -> new HashSet<>())
+                        .add(((Number) optionId).longValue());
+            } else {
+                Object text = row.get("text_value");
+                textByQuestion.put(questionId, text == null ? "" : text.toString());
+            }
         }
         for (Question question : questions) {
             AnswerItemVO item = new AnswerItemVO();
@@ -215,25 +237,11 @@ public class AnswerService {
             item.setTitle(question.getTitle());
             item.setSortOrder(question.getSortOrder());
             item.setRequired(question.getIsRequired() == Constants.FLAG_YES);
-            Map<String, Object> detailRow = detailsByQuestion.get(question.getId());
             if (question.getType() == Constants.Q_TYPE_TEXT) {
-                if (detailRow != null) {
-                    Object text = detailRow.get("text_value");
-                    item.setTextValue(text == null ? "" : text.toString());
-                } else {
-                    item.setTextValue("");
-                }
+                item.setTextValue(textByQuestion.getOrDefault(question.getId(), ""));
             } else {
-                Set<Long> chosen = new HashSet<>();
-                if (detailRow != null && detailRow.get("option_id") != null) {
-                    // 逐选项插入的多选题在同一题下有多行，按 option_id 归集
-                    for (Map<String, Object> row : answers.listDetails(sheetId)) {
-                        if (((Number) row.get("question_id")).longValue() == question.getId()
-                                && row.get("option_id") != null) {
-                            chosen.add(((Number) row.get("option_id")).longValue());
-                        }
-                    }
-                }
+                Set<Long> chosen = chosenByQuestion.getOrDefault(question.getId(),
+                        java.util.Collections.<Long>emptySet());
                 for (QuestionOption option : optionsByQuestion.getOrDefault(question.getId(),
                         java.util.Collections.<QuestionOption>emptyList())) {
                     item.getOptions().add(new AnswerOptionVO(option.getId(), option.getContent(),
@@ -245,14 +253,22 @@ public class AnswerService {
         return detail;
     }
 
-    /** §4.5：填空按 Unicode 码点数校验 ≤500；空串归一为空。 */
-    private String normalizeText(String raw) {
+    /** §4.5：填空按 Unicode 码点数校验 ≤500；空串归一为空。超长带 questionId 供前端定位。 */
+    private String normalizeText(long questionId, String raw) {
         String text = raw == null ? "" : raw.trim();
         if (text.codePointCount(0, text.length()) > Constants.TEXT_ANSWER_MAX) {
-            throw new BizException(ErrorCode.BAD_REQUEST,
+            throw new AnswerValidateException(questionId,
                     "填空答案不能超过 " + Constants.TEXT_ANSWER_MAX + " 字");
         }
         return text;
+    }
+
+    /** 去重保序：重复选项只写一行（避免自己撞 uk_sheet_q_opt）。 */
+    private List<Long> dedupe(List<Long> optionIds) {
+        if (optionIds == null || optionIds.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return optionIds.stream().filter(java.util.Objects::nonNull).distinct().collect(Collectors.toList());
     }
 
     /** §4.8：耗时 0~86400 秒才入库，否则存 NULL（不挡提交）。 */
