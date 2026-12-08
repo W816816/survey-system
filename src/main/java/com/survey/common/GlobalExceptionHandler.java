@@ -26,6 +26,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(code.httpStatus()).body(ApiResult.fail(code, ex.getMessage()));
     }
 
+    /** DM-04：答卷校验失败带 questionId，前端按它滚动定位（失败不丢已填内容）。 */
+    @ExceptionHandler(AnswerValidateException.class)
+    public ResponseEntity<ApiResult<Long>> handleAnswerValidate(AnswerValidateException ex) {
+        ErrorCode code = ex.getErrorCode();
+        return ResponseEntity.status(code.httpStatus())
+                .body(new ApiResult<>(code.code(), ex.getMessage(), ex.getQuestionId()));
+    }
+
     /** 唯一索引兜底：注册重名撞 uk_username（BR-01）时到这里。 */
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<ApiResult<Void>> handleDuplicate(DuplicateKeyException ex) {
